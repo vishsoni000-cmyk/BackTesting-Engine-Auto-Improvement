@@ -1,0 +1,1 @@
+{"utc": "2026-12-03T14:13:45.485520+00:00", "rule_dsl": "range_pct > 0.922", "rule_hash": "e0161bbfbf1bccf22aa9e3bac6200ef659cfeca76c5b6ba5ea016220fe148d00", "data_hash": "58425a691d2355b84152175654db17ca81c62983453a78e177da468af3384904", "verdict": "FAIL", "trial_number": 1}

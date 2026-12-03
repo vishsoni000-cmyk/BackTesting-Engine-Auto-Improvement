@@ -1,0 +1,290 @@
+{
+  "meta": {
+    "strategy": "EMA-filtered channel breakout",
+    "symbol": "BTCUSDT",
+    "first": "2025-05-01 00:00:00+00:00",
+    "last": "2025-11-30 23:00:00+00:00",
+    "bars": 5136,
+    "capital": 10000,
+    "data_hash": "58425a691d2355b84152175654db17ca81c62983453a78e177da468af3384904",
+    "git_sha": "2b87e1c63964ba86a5abc0f3e191ff8ce222f3b2 (local changes)",
+    "engine_version": "0.1.0",
+    "execution": {
+      "participation": null,
+      "maker_fee_bps": 10.0,
+      "taker_fee_bps": 10.0,
+      "model": "fixed",
+      "fixed_bps": 5.0,
+      "spread_bps": 2,
+      "range_fraction": 0.05,
+      "impact_bps": 10,
+      "adv_days": 20,
+      "adv_basis": "mean complete preceding UTC days in base units",
+      "range_basis": "preceding source bar high-low divided by close",
+      "capacity_basis": "observed source bar base volume"
+    }
+  },
+  "metrics": {
+    "Account": {
+      "Net P&L": -896.0995355423256,
+      "Gross P&L at fill prices": 384.8896522062055,
+      "Fees": 1280.989187748531,
+      "Open net P&L": 39.73726458273802,
+      "Closed net P&L": -935.8368001250778,
+      "Volume (base units)": 11.777484163148054,
+      "Turnover (USDT)": 1280989.1877485309,
+      "Slippage included in fill prices": 640.492574244636,
+      "Maker fees": 0.0,
+      "Taker fees": 1280.989187748531,
+      "Fees / absolute gross P&L %": 332.8198563941226,
+      "Funding P&L": "funding: not modeled"
+    },
+    "Trade outcomes": {
+      "Closed trades": 70,
+      "Wins": 27,
+      "Losses": 43,
+      "Scratches": 0,
+      "Win %": 38.57142857142858,
+      "Expectancy / trade": -13.36909714464397,
+      "Average win": 276.08870226513733,
+      "Average loss": -195.12166886706476,
+      "Largest win": 353.76098495061905,
+      "Largest loss": -305.97577307388127,
+      "Win % excluding scratches": 38.57142857142857
+    },
+    "Ratios": {
+      "Profit factor": 0.888461150210005,
+      "Realized reward / risk": 1.4149566466307488,
+      "Kelly %": -4.842319528093242,
+      "Trade P&L standard deviation": 233.03241128197232,
+      "SQN (R)": -0.3498871757498485,
+      "Sharpe (daily, annualized)": -0.4754518335874755,
+      "Sortino (daily, annualized)": -0.6675329437353552,
+      "K-ratio (daily log-equity slope / SE)": -9.922685835708696,
+      "Bootstrap positive mean return %": 37.416666666666664
+    },
+    "Path": {
+      "Max drawdown (USDT)": -2224.4926879029144,
+      "Max drawdown %": -21.853085188404275,
+      "Recovery factor": -0.4028332124512854,
+      "Positive days %": 33.177570093457945,
+      "Max win streak": 4,
+      "Max loss streak": 6
+    },
+    "Hold & direction": {
+      "Mean hold (min)": 2142.0,
+      "Winning hold (min)": 2764.4444444444443,
+      "Losing hold (min)": 1751.1627906976744,
+      "Long closed P&L": -1020.5625732942976,
+      "Long trades": 34,
+      "Short trades": 36,
+      "Short closed P&L": 84.72577316922042
+    },
+    "Risk & excursion": {
+      "R-covered trades": 70,
+      "R coverage %": 100.0,
+      "Expectancy R": -0.07190852045549315,
+      "Average win R": 2.0650820358015074,
+      "Average loss R": -1.4137397999657026,
+      "Losses within 1R %": 0.0,
+      "Average planned R": 2.000000000000004,
+      "Average MFE": 175.01094327390078,
+      "Average MAE": 138.0559772120514,
+      "MFE / MAE": 1.2676810291602747,
+      "Mean gross exit / MFE %": -393.61798510534106,
+      "MFE on losers": 74.48607043901164,
+      "MAE on winners": 57.95164522672093,
+      "MAE on losers": 188.35404613307287,
+      "Realized R met plan %": 24.285714285714285,
+      "Losing trades with zero MFE": 1,
+      "Zero-MFE loss total": -203.7649210803427
+    }
+  },
+  "cost_stress": {
+    "rows": [
+      {
+        "Fee (bps per side)": 0,
+        "Closed net P&L": 336.0972795316702,
+        "Profit factor": 1.0442282380027579,
+        "Expectancy per trade": 4.8013897075952885,
+        "Expectancy in R": 0.06130554516299273,
+        "Win %": 38.57142857142857
+      },
+      {
+        "Fee (bps per side)": 2,
+        "Closed net P&L": 81.71046360032068,
+        "Profit factor": 1.0105332672785179,
+        "Expectancy per trade": 1.1672923371474382,
+        "Expectancy in R": 0.03466273203929556,
+        "Win %": 38.57142857142857
+      },
+      {
+        "Fee (bps per side)": 5,
+        "Closed net P&L": -299.8697602967037,
+        "Profit factor": 0.9624914017907374,
+        "Expectancy per trade": -4.283853718524338,
+        "Expectancy in R": -0.005301487646250183,
+        "Win %": 38.57142857142857
+      },
+      {
+        "Fee (bps per side)": 10,
+        "Closed net P&L": -935.8368001250776,
+        "Profit factor": 0.8884611502100049,
+        "Expectancy per trade": -13.369097144643966,
+        "Expectancy in R": -0.07190852045549312,
+        "Win %": 38.57142857142857
+      },
+      {
+        "Fee (bps per side)": 20,
+        "Closed net P&L": -2207.7708797818254,
+        "Profit factor": 0.7595363328386193,
+        "Expectancy per trade": -31.53958399688322,
+        "Expectancy in R": -0.20512258607397899,
+        "Win %": 38.57142857142857
+      }
+    ],
+    "break_even_fee_bps": 2.6424111509172827
+  },
+  "execution_realism": {
+    "stop": {
+      "Exit type": "Stop",
+      "Count": 43,
+      "Mean planned distance %": 1.4999999999999978,
+      "Mean gross move %": -1.9206701833967217,
+      "Min gross move %": -3.1540660439258876,
+      "Max gross move %": -1.5625773939462422,
+      "Distance difference (pp)": 0.4206701833967239,
+      "Relative difference %": 28.044678893114966,
+      "realized_payoff": null,
+      "break_even_win_pct": null,
+      "actual_win_pct": 0.0
+    },
+    "target": {
+      "Exit type": "Target",
+      "Count": 27,
+      "Mean planned distance %": 2.9999999999999996,
+      "Mean gross move %": 3.2972555603027103,
+      "Min gross move %": 2.9523189021956737,
+      "Max gross move %": 4.261162421908478,
+      "Distance difference (pp)": 0.2972555603027107,
+      "Relative difference %": 9.908518676757025,
+      "realized_payoff": null,
+      "break_even_win_pct": null,
+      "actual_win_pct": 100.0
+    },
+    "other": {
+      "Exit type": "Other",
+      "Count": 0,
+      "Mean planned distance %": null,
+      "Mean gross move %": null,
+      "Min gross move %": null,
+      "Max gross move %": null,
+      "Distance difference (pp)": null,
+      "Relative difference %": null,
+      "realized_payoff": null,
+      "break_even_win_pct": null,
+      "actual_win_pct": null
+    },
+    "overall": {
+      "Realized payoff in USDT": 1.4149566466307484,
+      "Realized payoff in R": 1.4607228542703588,
+      "Planned R:R": 2.0000000000000036,
+      "Break-even win %": 41.40861085001921,
+      "Actual win %": 38.57142857142857,
+      "Realized R met plan %": 24.285714285714285
+    }
+  },
+  "statistics": {
+    "trades_have": 70,
+    "net_expectancy": -13.369097144643966,
+    "net_expectancy_ci95": [
+      -66.30026833771342,
+      41.38283807480784
+    ],
+    "net_t_stat": -0.47999285207755865,
+    "gross_expectancy": 4.8013897075952885,
+    "gross_expectancy_ci95": [
+      -48.0504186507339,
+      59.51447642638817
+    ],
+    "gross_t_stat": 0.1726015702806611,
+    "sd_R": 1.7194967064278026,
+    "trades_with_R": 70,
+    "trades_needed_for_0.1R": 2318.0284359581915
+  },
+  "long_short": {
+    "Long": {
+      "trades": 34,
+      "win_pct": 35.294117647058826,
+      "gross": -396.9957663019386,
+      "net": -1020.5625732942979,
+      "expectancy_R": -0.19294060577529706
+    },
+    "Short": {
+      "trades": 36,
+      "win_pct": 41.666666666666664,
+      "gross": 733.0930458336088,
+      "net": 84.72577316922025,
+      "expectancy_R": 0.04239956012432172
+    }
+  },
+  "monthly": {
+    "2025-05": {
+      "trades": 7,
+      "net": -916.2572369479253
+    },
+    "2025-06": {
+      "trades": 10,
+      "net": 392.65072289311604
+    },
+    "2025-07": {
+      "trades": 10,
+      "net": -457.8318149963289
+    },
+    "2025-08": {
+      "trades": 11,
+      "net": -444.8999300429454
+    },
+    "2025-09": {
+      "trades": 6,
+      "net": -218.2427740877402
+    },
+    "2025-10": {
+      "trades": 13,
+      "net": 745.0697514718299
+    },
+    "2025-11": {
+      "trades": 13,
+      "net": -36.32551841508371
+    }
+  },
+  "engine_review": [
+    "Only 70 closed trades. Extend the time window and report uncertainty before judging trade expectancy.",
+    "Reject this configuration. Marked P&L is -896.10 USDT and closed trades earned -935.84 USDT.",
+    "Fees alone consumed 1,280.99 USDT. Measure the expected move at entry against round-trip fees and slippage. Freeze one minimum-move filter, then replay at base and double costs.",
+    "At the observed payoff of 1.41, break-even requires 41.4% wins excluding scratches. The sample delivered 38.6%. Test an exit change separately from an entry change.",
+    "Insufficient later fills to validate the learned condition range_pct > 0.9220. Collect another sample.",
+    "Freeze the proposed rule before testing it on a new six-month period. Compare net expectancy, profit factor, drawdown and trade count against the unchanged baseline.",
+    "60-minute candles. Close above the preceding 48 highs and EMA(200) to buy. Close below the preceding lows and EMA to short. Next-open fills. Stop 1.5% and target 3% from fill.",
+    "Edge disappears above 2.64 bps per side; configured fee is 10 bps."
+  ],
+  "allowed_rule_fields": [
+    "direction",
+    "range_pct",
+    "volume_ratio",
+    "entry_hour_utc",
+    "entry_dow"
+  ],
+  "forbidden_rule_fields": [
+    "mfe",
+    "mae",
+    "hold",
+    "R",
+    "net",
+    "gross",
+    "exit",
+    "exit_price",
+    "fees"
+  ],
+  "trial_note": "number of strategy variants tried on this data is not recorded; treat any positive finding as possibly selected from many trials"
+}

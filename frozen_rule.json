@@ -1,0 +1,7 @@
+{
+  "rule_dsl": "range_pct > 0.922",
+  "data_hash": "58425a691d2355b84152175654db17ca81c62983453a78e177da468af3384904",
+  "rule_hash": "e0161bbfbf1bccf22aa9e3bac6200ef659cfeca76c5b6ba5ea016220fe148d00",
+  "utc": "2026-12-03T14:13:45.485520+00:00",
+  "pass_test": "PASS only if ALL hold: (1) delta_expectancy > 0; (2) CI lower bound > 0; (3) kept trades >= 40% of baseline; (4) delta_expectancy has the same sign in both halves; (5) at least one --holdout report is supplied and delta_expectancy > 0 with CI lower bound > 0 on the pooled holdout.\nFAIL if delta_expectancy <= 0 on the main window, or <= 0 on the holdout when supplied.\nOtherwise INCONCLUSIVE."
+}

@@ -1,0 +1,183 @@
+{
+  "weaknesses": [
+    {
+      "claim": "No demonstrable edge after costs: the bootstrap confidence interval for net expectancy per trade runs from -66.30 to 41.38 USDT, which includes zero, and the t-stat is -0.48 on 70 trades.",
+      "severity": "high",
+      "evidence": [
+        {
+          "path": "statistics.net_expectancy_ci95[0]",
+          "value": -66.30026833771342
+        },
+        {
+          "path": "statistics.net_expectancy_ci95[1]",
+          "value": 41.38283807480784
+        },
+        {
+          "path": "statistics.net_t_stat",
+          "value": -0.47999285207755865
+        },
+        {
+          "path": "statistics.trades_have",
+          "value": 70
+        }
+      ]
+    },
+    {
+      "claim": "Costs exceed any gross edge: gross expectancy is only 4.80 USDT per trade (interval -48.05 to 59.51, t-stat 0.173), and the strategy breaks even at 2.64 bps per side against the 10 bps configured.",
+      "severity": "high",
+      "evidence": [
+        {
+          "path": "statistics.gross_expectancy",
+          "value": 4.8013897075952885
+        },
+        {
+          "path": "statistics.gross_expectancy_ci95[0]",
+          "value": -48.0504186507339
+        },
+        {
+          "path": "statistics.gross_expectancy_ci95[1]",
+          "value": 59.51447642638817
+        },
+        {
+          "path": "statistics.gross_t_stat",
+          "value": 0.1726015702806611
+        },
+        {
+          "path": "cost_stress.break_even_fee_bps",
+          "value": 2.6424111509172827
+        },
+        {
+          "path": "meta.execution.taker_fee_bps",
+          "value": 10.0
+        }
+      ]
+    },
+    {
+      "claim": "Fees consumed 1,280.99 USDT, which is 332.82% of absolute gross P&L, and 640.49 USDT of slippage is already inside the fills, so the cost assumptions decide the outcome.",
+      "severity": "high",
+      "evidence": [
+        {
+          "path": "metrics.Account.Fees",
+          "value": 1280.989187748531
+        },
+        {
+          "path": "metrics.Account.Fees / absolute gross P&L %",
+          "value": 332.8198563941226
+        },
+        {
+          "path": "metrics.Account.Slippage included in fill prices",
+          "value": 640.492574244636
+        }
+      ]
+    },
+    {
+      "claim": "Realized stop distance is wider than planned: stops averaged a 1.92% adverse move against 1.50% planned (28.04% wider), consistent with the next-open fills noted in the engine review. The realized payoff is 1.41 against a planned 2.00, which lifts the break-even win rate to 41.4% versus 38.6% actual.",
+      "severity": "high",
+      "evidence": [
+        {
+          "path": "execution_realism.stop.Mean gross move %",
+          "value": -1.9206701833967217
+        },
+        {
+          "path": "execution_realism.stop.Mean planned distance %",
+          "value": 1.4999999999999978
+        },
+        {
+          "path": "execution_realism.stop.Relative difference %",
+          "value": 28.044678893114966
+        },
+        {
+          "path": "execution_realism.overall.Realized payoff in USDT",
+          "value": 1.4149566466307484
+        },
+        {
+          "path": "execution_realism.overall.Planned R:R",
+          "value": 2.0000000000000036
+        },
+        {
+          "path": "execution_realism.overall.Break-even win %",
+          "value": 41.40861085001921
+        },
+        {
+          "path": "execution_realism.overall.Actual win %",
+          "value": 38.57142857142857
+        }
+      ]
+    },
+    {
+      "claim": "Direction results diverge: Long trades lost 396.99 gross (expectancy -0.193 R) while Short trades made 733.09 gross (expectancy 0.0424 R), but 34 and 36 trades per side cannot separate a direction effect from noise.",
+      "severity": "medium",
+      "evidence": [
+        {
+          "path": "long_short.Long.gross",
+          "value": -396.9957663019386
+        },
+        {
+          "path": "long_short.Short.gross",
+          "value": 733.0930458336088
+        },
+        {
+          "path": "long_short.Long.expectancy_R",
+          "value": -0.19294060577529706
+        },
+        {
+          "path": "long_short.Short.expectancy_R",
+          "value": 0.04239956012432172
+        },
+        {
+          "path": "long_short.Long.trades",
+          "value": 34
+        },
+        {
+          "path": "long_short.Short.trades",
+          "value": 36
+        }
+      ]
+    },
+    {
+      "claim": "The sample is too small: 70 trades are available while the packet's own power estimate calls for about 2,318 trades to detect a small expectancy.",
+      "severity": "medium",
+      "evidence": [
+        {
+          "path": "statistics.trades_have",
+          "value": 70
+        },
+        {
+          "path": "statistics.trades_needed_for_0.1R",
+          "value": 2318.0284359581915
+        }
+      ]
+    },
+    {
+      "claim": "Selection and scope are unknown: the packet covers one window of 5,136 hourly bars, the number of strategy variants tried on this data is not recorded, funding is not modeled, and no benchmark or out-of-sample result is included, so any profitable subgroup may reflect selection.",
+      "severity": "medium",
+      "evidence": [
+        {
+          "path": "meta.bars",
+          "value": 5136
+        }
+      ]
+    }
+  ],
+  "proposals": [
+    {
+      "rule_dsl": "range_pct > 0.922",
+      "rationale": "The engine's own review recommends freezing one minimum-move filter, and the strategy breaks even at only 2.64 bps per side against 10 configured; the preceding-bar range is a proxy for expected move at entry. The threshold is the engine's learned condition, which the engine itself calls under-sampled, so this is a pre-registered starting hypothesis, not a finding.",
+      "expected_effect": "Hypothesis to test: skipping low-range entries raises the average move per trade relative to the fixed cost of 10 bps fee per side. Compare baseline and rule on net expectancy, profit factor, drawdown and trade count on train and validation first, and on the sealed period once. A favorable in-sample result is not evidence of an edge, and this rule cannot address the 28.04% stop overshoot, which needs an exit change.",
+      "evidence": [
+        {
+          "path": "cost_stress.break_even_fee_bps",
+          "value": 2.6424111509172827
+        },
+        {
+          "path": "meta.execution.taker_fee_bps",
+          "value": 10.0
+        }
+      ]
+    }
+  ],
+  "verdict": {
+    "label": "REJECT",
+    "reason": "Reject as a tradable configuration: at the configured 10 bps per side it lost 935.84 USDT on closed trades and breaks even only at 2.64 bps per side. Whether any gross edge exists is unknown: the gross interval spans zero on 70 trades, so the sample can neither prove nor rule out one. Funding is not modeled, the number of tried variants is unknown, and no out-of-sample or benchmark data is in the packet."
+  }
+}

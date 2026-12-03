@@ -1,0 +1,63 @@
+{
+  "utc": "2026-12-03T14:13:45.485520+00:00",
+  "rule_dsl": "range_pct > 0.922",
+  "rule_hash": "e0161bbfbf1bccf22aa9e3bac6200ef659cfeca76c5b6ba5ea016220fe148d00",
+  "data_hash": "58425a691d2355b84152175654db17ca81c62983453a78e177da468af3384904",
+  "verdict": "FAIL",
+  "trial_number": 1,
+  "frozen_utc": "2026-12-03T14:13:45.485520+00:00",
+  "pass_test": "PASS only if ALL hold: (1) delta_expectancy > 0; (2) CI lower bound > 0; (3) kept trades >= 40% of baseline; (4) delta_expectancy has the same sign in both halves; (5) at least one --holdout report is supplied and delta_expectancy > 0 with CI lower bound > 0 on the pooled holdout.\nFAIL if delta_expectancy <= 0 on the main window, or <= 0 on the holdout when supplied.\nOtherwise INCONCLUSIVE.",
+  "report": "BTCUSDT-hourly-channel-close-confirmed-cost-stress-critic.html",
+  "proposal": 0,
+  "main": {
+    "capital": 10000,
+    "baseline": {
+      "count": 70,
+      "net": -935.8368001250776,
+      "expectancy": -13.369097144643966,
+      "profit_factor": 0.8884611502100049,
+      "win_pct": 38.57142857142857,
+      "max_drawdown_pct": 21.05030404746473
+    },
+    "rule": {
+      "count": 39,
+      "net": -569.9807180608068,
+      "expectancy": -14.614890206687354,
+      "profit_factor": 0.88019267509825,
+      "win_pct": 38.46153846153846,
+      "max_drawdown_pct": 18.301728414353413
+    },
+    "delta": {
+      "count": -31,
+      "net": 365.8560820642708,
+      "expectancy": -1.2457930620433881,
+      "profit_factor": -0.00826847511175488,
+      "win_pct": -0.1098901098901095,
+      "max_drawdown_pct": -2.7485756331113187
+    },
+    "delta_expectancy": -1.2457930620433881,
+    "delta_ci95": [
+      -51.20570723383111,
+      47.37952315246329
+    ],
+    "resamples": 20000,
+    "valid_resamples": 20000,
+    "seed": 7,
+    "halves": [
+      {
+        "baseline": -38.32719242686936,
+        "rule": -70.1161178328254,
+        "delta": -31.788925405956036
+      },
+      {
+        "baseline": 11.588998137581427,
+        "rule": 32.95759061571668,
+        "delta": 21.368592478135255
+      }
+    ],
+    "skipped_count": 31,
+    "skipped_net": -365.8560820642708
+  },
+  "holdout": null,
+  "holdout_sources": []
+}

@@ -2,6 +2,8 @@
 
 **[View the interactive BTCUSDT report in your browser](https://rawcdn.githack.com/vishsoni000-cmyk/BackTesting-Engine-Auto-Improvement/9416227b0f9b070c5d790ec7d620c9bee8358f31/BTCUSDT-hourly-channel-close-confirmed-cost-stress-critic-improve-context.html)**
 
+If you see the **One more step** screen, click the red **Open the page** button to view the report.
+
 A pipeline that backtests a cryptocurrency strategy on historical data, audits the result, stresses it, has an AI reviewer critique it, and then tests one proposed improvement under a pre-registered rule. It is built to say "no" when the evidence says no.
 
 - **Asset / data:** BTCUSDT, 60-minute candles, 2025-05-01 to 2025-11-30 (5,136 bars), `btc_1h.csv`
@@ -66,6 +68,8 @@ Design rule: every stage after the engine is a **post-processor**. It reads a fi
 ## 3. Folder layout and file reference
 
 [View the final report online](https://rawcdn.githack.com/vishsoni000-cmyk/BackTesting-Engine-Auto-Improvement/9416227b0f9b070c5d790ec7d620c9bee8358f31/BTCUSDT-hourly-channel-close-confirmed-cost-stress-critic-improve-context.html) or [open its GitHub file page](BTCUSDT-hourly-channel-close-confirmed-cost-stress-critic-improve-context.html) to download a copy.
+
+If you see the **One more step** screen, click the red **Open the page** button to view the report.
 
 All five HTML reports are in the repository root. Each stage adds a section to the preceding report.
 

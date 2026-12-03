@@ -1,0 +1,1 @@
+Write findings using ONLY values from the JSON files, each copied verbatim with its key in brackets. Lead with the worst finding. State verdicts exactly as given by the validator. Do not soften and do not predict future performance.

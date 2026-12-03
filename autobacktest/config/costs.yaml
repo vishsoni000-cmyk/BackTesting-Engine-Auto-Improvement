@@ -1,0 +1,29 @@
+# VERIFY against current broker/exchange schedule
+# Cost rates and percentage slippage are fractions of turnover.
+brokerage_rate: 0.0
+exchange_charges_rate: 0.0
+transaction_tax_buy_rate: 0.0
+transaction_tax_sell_rate: 0.0
+gst_rate: 0.0
+stamp_duty_buy_rate: 0.0
+stamp_duty_sell_rate: 0.0
+fee_maker_rate: 0.0
+fee_taker_rate: 0.0
+slippage_mode: "pct"
+slippage_value: 0.0
+# Fraction of observed timestamp intervals allowed to exceed the median spacing.
+max_gap_share: 0.05
+profiles:
+  crypto:
+    brokerage_rate: 0.0
+    exchange_charges_rate: 0.0
+    transaction_tax_buy_rate: 0.0
+    transaction_tax_sell_rate: 0.0
+    gst_rate: 0.0
+    stamp_duty_buy_rate: 0.0
+    stamp_duty_sell_rate: 0.0
+    # Configure these fractions from the applicable venue and fee tier.
+    fee_maker_rate: 0.0002
+    fee_taker_rate: 0.0005
+    slippage_mode: "pct"
+    slippage_value: 0.0001

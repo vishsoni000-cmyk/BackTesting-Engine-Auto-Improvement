@@ -1,0 +1,11 @@
+exit.sl.value: Stop-loss distance beyond VWAP (fraction of VWAP)
+exit.tp.value: Take-profit target (multiple of risk, R)
+exit.sl: Stop-loss
+exit.tp: Take-profit target
+exit.trailing: Trailing stop
+exit.time_stop: Time stop (bars)
+sizing.fixed_qty: Position size (units)
+sizing.risk_pct: Position size (fraction of capital)
+timeframe: Timeframe
+data_range: Data range
+entry: Entry rule

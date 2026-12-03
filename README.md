@@ -63,23 +63,38 @@ Design rule: every stage after the engine is a **post-processor**. It reads a fi
 
 ## 3. Folder layout and file reference
 
-All of this lives in the `Booming Bulls` folder. The `autobacktest\` subfolder is the engine and is not modified by stages 2 onward.
+**[Open the final BTCUSDT report](BTCUSDT-hourly-channel-close-confirmed-cost-stress-critic-improve-context.html).** On GitHub, select **Download raw file**, then open the downloaded HTML in a browser to view the charts and tables.
 
-| File | What it does |
-|---|---|
-| `BTCUSDT-hourly-channel-close-confirmed.html` | Base report produced by the engine. Contains the `runs` JSON (trades, daily equity, intraday equity, metrics, execution settings, engine review, data hash, git SHA). |
-| `autobacktest\tools\audit_report.py` | Integrity audit (5 checks, section 5). A copy may also exist in the root. |
-| `cost_stress.py`, `test_cost_stress.py` | Cost stress table (0/2/5/10/20 bps per side), break-even fee, funding line, Execution realism section (planned vs realized stop/target, payoff, break-even win rate). 3 tests. |
-| `critic.py`, `test_critic.py` | Builds the packet, validates an AI reply, renders the AI critic section. Optional `auto` command for a live API call. 11 tests. |
-| `critic_prompt.md` | System prompt for the reviewer (skeptical quant, JSON only, schema, citation rules). |
-| `critic_packet.json` | All numbers the reviewer may cite, with dotted paths. |
-| `critic_response.json` | The reviewer's structured reply. |
-| `critic_validated.json` | Validator output: status, rejections, warnings, in-sample previews. |
-| `improve.py`, `test_improve.py` | Freezes a proposed rule, measures before/after, applies the pre-registered pass test, appends to the trial log. 7 tests. |
-| `frozen_rule.json`, `trials.jsonl`, `improve_result.json` | The frozen rule with its hash and pass-test text, one line per attempt, and every number in the Before/After card. |
-| `context_stats.py`, `test_context_stats.py` | Long/short, monthly, buy-and-hold, expectancy CIs, trades-needed line, random-entry Monte Carlo. |
-| `...-improve-context.html` | **The final report.** Open this one. |
-| `btc_1h.csv`, `download_klines.py`, `prep_data.py`, `make_spec.py`, `spec*.json` | Earlier data and spec helpers. |
+All five HTML reports are in the repository root. Each stage adds a section to the preceding report.
+
+| Report | What it contains |
+| --- | --- |
+| [Base backtest](BTCUSDT-hourly-channel-close-confirmed.html) | Trades, equity, metrics, execution settings, and the engine review. |
+| [Cost stress](BTCUSDT-hourly-channel-close-confirmed-cost-stress.html) | Fee sensitivity, break-even fees, and planned versus realized execution. |
+| [AI critic](BTCUSDT-hourly-channel-close-confirmed-cost-stress-critic.html) | The validated review and its supporting evidence. |
+| [Improvement trial](BTCUSDT-hourly-channel-close-confirmed-cost-stress-critic-improve.html) | Before-and-after results for the frozen rule. |
+| [Final report with context](BTCUSDT-hourly-channel-close-confirmed-cost-stress-critic-improve-context.html) | All preceding sections, plus monthly and long/short results, buy-and-hold performance, confidence intervals, and the random-entry comparison. |
+
+### Engine and market data
+
+| Repository path | Role |
+| --- | --- |
+| [engine-publication/audit/hourly_channel.py](engine-publication/audit/hourly_channel.py), [engine-publication/src/autobacktest/](engine-publication/src/autobacktest/) | The script and engine package that generated the base report. The script aggregates 15-minute spot candles into hourly bars and runs the channel strategy. |
+| [engine-publication/audit/get_history.py](engine-publication/audit/get_history.py), [engine-publication/audit/run.py](engine-publication/audit/run.py), [engine-audit/audit/data/](engine-audit/audit/data/) | The download script verifies the monthly spot archives. The history loader reads the seven BTCUSDT archives for May through November 2025. |
+| [autobacktest/](autobacktest/), [autobacktest/tools/audit_report.py](autobacktest/tools/audit_report.py) | The top-level engine package includes its CLI, configuration, prompts, tests, and the tool that runs five integrity checks on the base report. |
+| [download_klines.py](download_klines.py), [klines/](klines/), [prep_data.py](prep_data.py), [klines_std/](klines_std/), [btc_1h.csv](btc_1h.csv) | The download script fetches hourly BTCUSDT futures data into `klines/`. The preparation script standardizes each month in `klines_std/` and combines the months into `btc_1h.csv` for the context statistics. |
+
+### Analysis scripts, tests, and saved results
+
+| Files in the repository root | Role |
+| --- | --- |
+| [cost_stress.py](cost_stress.py), [test_cost_stress.py](test_cost_stress.py) | Calculate and test fee sensitivity, break-even fees, and execution realism. |
+| [critic.py](critic.py), [test_critic.py](test_critic.py) | Build the evidence packet, validate the reviewer's reply, and render the critic section. |
+| [critic_prompt.md](critic_prompt.md), [critic_packet.json](critic_packet.json) | Instructions and numerical evidence supplied to the reviewer. |
+| [critic_response.json](critic_response.json), [critic_validated.json](critic_validated.json) | The saved reviewer reply and the validator's findings. |
+| [improve.py](improve.py), [test_improve.py](test_improve.py) | Freeze the proposed rule, compare trade outcomes, and apply the pre-registered pass criteria. |
+| [frozen_rule.json](frozen_rule.json), [trials.jsonl](trials.jsonl), [improve_result.json](improve_result.json) | The rule and its hash, the trial log, and the before-and-after results. |
+| [context_stats.py](context_stats.py), [test_context_stats.py](test_context_stats.py) | Generate and test the context statistics appended to the final HTML report. |
 
 ---
 

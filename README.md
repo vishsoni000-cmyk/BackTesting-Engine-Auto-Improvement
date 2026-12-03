@@ -1,5 +1,7 @@
 # AI Strategy Backtesting & Critic Agent
 
+**[View the interactive BTCUSDT report in your browser](https://rawcdn.githack.com/vishsoni000-cmyk/BackTesting-Engine-Auto-Improvement/9416227b0f9b070c5d790ec7d620c9bee8358f31/BTCUSDT-hourly-channel-close-confirmed-cost-stress-critic-improve-context.html)**
+
 A pipeline that backtests a cryptocurrency strategy on historical data, audits the result, stresses it, has an AI reviewer critique it, and then tests one proposed improvement under a pre-registered rule. It is built to say "no" when the evidence says no.
 
 - **Asset / data:** BTCUSDT, 60-minute candles, 2025-05-01 to 2025-11-30 (5,136 bars), `btc_1h.csv`
@@ -63,7 +65,7 @@ Design rule: every stage after the engine is a **post-processor**. It reads a fi
 
 ## 3. Folder layout and file reference
 
-**[Open the final BTCUSDT report](BTCUSDT-hourly-channel-close-confirmed-cost-stress-critic-improve-context.html).** On GitHub, select **Download raw file**, then open the downloaded HTML in a browser to view the charts and tables.
+[View the final report online](https://rawcdn.githack.com/vishsoni000-cmyk/BackTesting-Engine-Auto-Improvement/9416227b0f9b070c5d790ec7d620c9bee8358f31/BTCUSDT-hourly-channel-close-confirmed-cost-stress-critic-improve-context.html) or [open its GitHub file page](BTCUSDT-hourly-channel-close-confirmed-cost-stress-critic-improve-context.html) to download a copy.
 
 All five HTML reports are in the repository root. Each stage adds a section to the preceding report.
 
@@ -73,7 +75,7 @@ All five HTML reports are in the repository root. Each stage adds a section to t
 | [Cost stress](BTCUSDT-hourly-channel-close-confirmed-cost-stress.html) | Fee sensitivity, break-even fees, and planned versus realized execution. |
 | [AI critic](BTCUSDT-hourly-channel-close-confirmed-cost-stress-critic.html) | The validated review and its supporting evidence. |
 | [Improvement trial](BTCUSDT-hourly-channel-close-confirmed-cost-stress-critic-improve.html) | Before-and-after results for the frozen rule. |
-| [Final report with context](BTCUSDT-hourly-channel-close-confirmed-cost-stress-critic-improve-context.html) | All preceding sections, plus monthly and long/short results, buy-and-hold performance, confidence intervals, and the random-entry comparison. |
+| [Final report with context](https://rawcdn.githack.com/vishsoni000-cmyk/BackTesting-Engine-Auto-Improvement/9416227b0f9b070c5d790ec7d620c9bee8358f31/BTCUSDT-hourly-channel-close-confirmed-cost-stress-critic-improve-context.html) | All preceding sections, plus monthly and long/short results, buy-and-hold performance, confidence intervals, and the random-entry comparison. |
 
 ### Engine and market data
 

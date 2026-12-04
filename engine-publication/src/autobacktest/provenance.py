@@ -11,6 +11,8 @@ def journal_provenance():
         release = "source checkout"
 
     root = Path(__file__).resolve().parents[2]
+    if not (root / ".git").exists():
+        root = root.parent
     sha = "unavailable"
     if (root / ".git").exists():
         try:

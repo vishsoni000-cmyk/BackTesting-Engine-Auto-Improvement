@@ -1,0 +1,83 @@
+{
+  "instrument": "BTCUSDT",
+  "market": "perp",
+  "timeframe": "1h",
+  "data_range": {
+    "start": "2024-12-01",
+    "end": "2026-10-31"
+  },
+  "entry": {
+    "side": "long",
+    "mode": "all",
+    "conditions": [
+      {
+        "left": {
+          "ind": "sma",
+          "n": 20
+        },
+        "op": "cross_above",
+        "right": {
+          "ind": "sma",
+          "n": 50
+        }
+      }
+    ]
+  },
+  "exit": {
+    "sl": {
+      "unit": "pct",
+      "value": 0.02
+    },
+    "tp": {
+      "unit": "pct",
+      "value": 0.04
+    },
+    "trailing": null,
+    "time_stop": 48
+  },
+  "execution": {
+    "entry": "taker",
+    "exit": "taker"
+  },
+  "sizing": {
+    "fixed_qty": 0.01
+  },
+  "session_filter": null,
+  "max_positions": 1,
+  "sources": {
+    "instrument": "user_stated",
+    "market": "user_stated",
+    "timeframe": "user_stated",
+    "data_range": "user_stated",
+    "data_range.start": "user_stated",
+    "data_range.end": "user_stated",
+    "entry": "user_stated",
+    "entry.side": "user_stated",
+    "entry.mode": "user_stated",
+    "entry.conditions": "user_stated",
+    "entry.conditions[0]": "user_stated",
+    "entry.conditions[0].left": "user_stated",
+    "entry.conditions[0].left.ind": "user_stated",
+    "entry.conditions[0].left.n": "user_stated",
+    "entry.conditions[0].op": "user_stated",
+    "entry.conditions[0].right": "user_stated",
+    "entry.conditions[0].right.ind": "user_stated",
+    "entry.conditions[0].right.n": "user_stated",
+    "exit": "user_stated",
+    "exit.sl": "user_stated",
+    "exit.sl.unit": "user_stated",
+    "exit.sl.value": "user_stated",
+    "exit.tp": "user_stated",
+    "exit.tp.unit": "user_stated",
+    "exit.tp.value": "user_stated",
+    "exit.trailing": "user_stated",
+    "exit.time_stop": "user_stated",
+    "execution": "user_stated",
+    "execution.entry": "user_stated",
+    "execution.exit": "user_stated",
+    "sizing": "user_stated",
+    "sizing.fixed_qty": "user_stated",
+    "session_filter": "user_stated",
+    "max_positions": "user_stated"
+  }
+}

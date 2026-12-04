@@ -1,4 +1,6 @@
+import copy
 import json
+from pathlib import Path
 import math
 
 import pytest
@@ -15,13 +17,15 @@ def sample():
                        "entry": f"2025-02-0{i+1}T14:00:00+02:00",
                        "exit": "2025-02-05T00:00:00Z", "direction": "Long",
                        "range_pct": i, "volume_ratio": 2, "stop": 97})
-    return build_packet({"trades": trades, "review": [], "metrics": {}}), trades
+    return build_packet({"trades": trades, "review": [], "metrics": {"Account": {"Closed net P&L": 0}}}), trades
 
 
 @pytest.fixture
 def reply():
     evidence = [{"path": "statistics.trades_have", "value": 3}]
-    return {"weaknesses": [{"claim": "Only three trades.", "severity": "high", "evidence": evidence}],
+    return {"headline_facts": [{"metric": "closed_net_pnl", "comparison": "== 0",
+                                "path": "metrics.Account.Closed net P&L"}],
+            "weaknesses": [{"claim": "Only three trades.", "severity": "high", "evidence": evidence}],
             "proposals": [{"rule_dsl": 'direction == "Long" AND entry_hour_utc == 12',
                            "rationale": "Restrict entry time.", "expected_effect": "Test exposure.",
                            "evidence": evidence}],
@@ -97,3 +101,62 @@ def test_malformed_reply(sample):
     assert "Invalid JSON" in check_reply("no JSON", *sample)["rejections"][0]
     result = check_reply(json.dumps({"verdict": {"label": [], "reason": 0}}), *sample)
     assert result["status"] == "rejected" and len(result["rejections"]) >= 4
+
+
+@pytest.fixture(scope="module")
+def profitability_checks():
+    folder = Path(__file__).resolve().parent
+    html = (folder / "BTCUSDT-hourly-channel-close-confirmed-cost-stress.html").read_text(encoding="utf-8")
+    run = load_run(html)
+    packet = build_packet(run)
+    response = json.loads((folder / "critic_response.json").read_text(encoding="utf-8-sig"))
+    accepted = validate(response, packet, run["trades"])
+    proposed = copy.deepcopy(response)
+    proposed["headline_facts"][0]["comparison"] = "> 0"
+    rejected = validate(proposed, packet, run["trades"])
+    return html, run["review"], accepted, rejected
+
+
+def test_profitability_uses_signed_run_value(profitability_checks):
+    _, _, accepted, rejected = profitability_checks
+    assert accepted["status"] == "validated"
+    fact, = accepted["verified_facts"]
+    assert fact["sentence"] == "The strategy lost money after costs."
+    assert fact["path"] == "metrics.Account.Closed net P&L"
+    assert fact["value"] == pytest.approx(-935.8368001250778)
+    assert rejected["status"] == "rejected"
+    assert rejected["verified_facts"] == []
+    assert rejected["rejections"] == [
+        "headline_facts[0]: metrics.Account.Closed net P&L — Closed net P&L was −935.84 USDT, "
+        "so the proposed comparison > 0 failed."]
+
+
+def test_profitability_report(profitability_checks):
+    html, review, accepted, rejected = profitability_checks
+    good = render(html, accepted, review).split('<section id="ai-critic">')[1].split("</section>")[0]
+    facts, interpretations = good.split("<h3>Qualitative interpretations</h3>")
+    assert "Verified headline facts" in facts and "The strategy lost money after costs." in facts
+    assert "Closed net P&amp;L was −935.84 USDT" in facts
+    assert "<code>metrics.Account.Closed net P&amp;L</code>" in facts
+    assert accepted["response"]["verdict"]["label"] in interpretations
+    bad = render(html, rejected, review)
+    assert "The strategy was profitable after costs." not in bad
+    assert "Verified headline facts" not in bad
+    assert "metrics.Account.Closed net P&amp;L — Closed net P&amp;L was −935.84 USDT" in bad
+    assert "proposed comparison &gt; 0 failed." in bad
+
+
+def test_real_path_for_wrong_metric_is_rejected(reply, sample):
+    reply["headline_facts"][0]["path"] = "statistics.trades_have"
+    result = validate(reply, *sample)
+    assert result["status"] == "rejected"
+    assert "requires evidence path metrics.Account.Closed net P&L" in result["rejections"][0]
+
+
+def test_positive_closed_pnl(reply, sample):
+    packet, trades = sample
+    packet = dict(packet, metrics={"Account": {"Closed net P&L": 12}})
+    reply["headline_facts"][0]["comparison"] = "> 0"
+    result = validate(reply, packet, trades)
+    assert result["status"] == "validated"
+    assert result["verified_facts"][0]["sentence"] == "The strategy was profitable after costs."

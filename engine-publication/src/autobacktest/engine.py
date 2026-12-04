@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from copy import deepcopy
 from dataclasses import dataclass
 from typing import Any
 
@@ -12,6 +13,31 @@ from autobacktest.execution import ExecutionConfig, FILL_COLUMNS
 from autobacktest.error_memory import ErrorMemory
 from autobacktest.ohlcv import validate_ohlcv
 from autobacktest.strategies import Strategy
+
+
+class LookaheadError(ValueError):
+    """A strategy changed an earlier target when given later candles."""
+
+
+def _lookahead_error(frame, bar):
+    return LookaheadError(f"Signal mismatch at bar {bar} ({frame.timestamp.iat[bar]})")
+
+
+def _check_signal_prefixes(frame, strategy, signals, lengths):
+    for n in lengths:
+        expected = signals.iloc[:n]
+        actual = strategy.generate_signals(frame.iloc[:n])
+        if not isinstance(actual, pd.Series):
+            raise TypeError("strategy must return a pandas Series")
+        common = min(n, len(actual))
+        observed = actual.iloc[:common].reset_index(drop=True)
+        matches = observed.eq(expected.iloc[:common].reset_index(drop=True)).fillna(False)
+        matches &= actual.index[:common] == expected.index[:common]
+        differences = np.flatnonzero(~matches)
+        if len(differences):
+            raise _lookahead_error(frame, int(differences[0]))
+        if len(actual) != n:
+            raise _lookahead_error(frame, common)
 
 
 @dataclass(frozen=True)
@@ -74,8 +100,9 @@ class BacktestEngine:
         from autobacktest.journal import check_sample, analyze
         if not self.diagnostic:
             check_sample(frame.timestamp)
-        decision = strategy.prepare_decisions(frame) if hasattr(strategy, "prepare_decisions") else None
-        if decision is None:
+        lengths = sorted({n for q in (1, 2, 3) if (n := len(frame) * q // 4) > 0})
+        prefix_decisions = []
+        if hasattr(strategy, "generate_signals"):
             signals = strategy.generate_signals(frame)
             if not isinstance(signals, pd.Series):
                 raise TypeError("strategy must return a pandas Series")
@@ -87,6 +114,12 @@ class BacktestEngine:
                 raise ValueError("strategy signals must be numeric target positions") from exc
             if not np.isfinite(values).all() or not np.isin(values, [0.0, 1.0]).all():
                 raise ValueError("strategy signals must contain only finite 0/1 target positions")
+            _check_signal_prefixes(frame, strategy, signals, lengths)
+        else:
+            # Fill-dependent strategies expose a per-bar decision callback.
+            for n in lengths:
+                prefix_decisions.append((n, deepcopy(strategy).prepare_decisions(frame.iloc[:n])))
+        decision = strategy.prepare_decisions(frame) if hasattr(strategy, "prepare_decisions") else None
 
         cash = self.initial_cash
         quantity = 0.0
@@ -120,6 +153,9 @@ class BacktestEngine:
                     quantity += side*qty
                     trade_rows.append(fill)
             target = decision(i, quantity, average_entry) if decision else int(values[i])
+            for n, prefix_decision in prefix_decisions:
+                if i < n and prefix_decision(i, quantity, average_entry) != target:
+                    raise _lookahead_error(frame, i)
             close_price = float(candle["close"])
             equity_rows.append(
                 {

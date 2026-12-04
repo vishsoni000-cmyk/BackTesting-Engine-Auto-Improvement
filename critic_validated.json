@@ -1,5 +1,12 @@
 {
   "response": {
+    "headline_facts": [
+      {
+        "metric": "closed_net_pnl",
+        "comparison": "< 0",
+        "path": "metrics.Account.Closed net P&L"
+      }
+    ],
     "weaknesses": [
       {
         "claim": "No demonstrable edge after costs: the bootstrap confidence interval for net expectancy per trade runs from -66.30 to 41.38 USDT, which includes zero, and the t-stat is -0.48 on 70 trades.",
@@ -191,6 +198,15 @@
       "label": "in-sample preview, NOT evidence",
       "kept_trades": 39,
       "kept_net": -569.9807180608068
+    }
+  ],
+  "verified_facts": [
+    {
+      "sentence": "The strategy lost money after costs.",
+      "path": "metrics.Account.Closed net P&L",
+      "value": -935.8368001250778,
+      "comparison": "< 0",
+      "evidence": "Closed net P&L was −935.84 USDT"
     }
   ]
 }

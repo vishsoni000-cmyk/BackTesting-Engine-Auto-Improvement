@@ -6,13 +6,30 @@ import pandas as pd
 STRUCTURE=r"(?:previous (?:hour|day|week|month|swing) (?:high|low)|last \d+ minutes? (?:high|low)|minutes (?:until day end|since day open))"
 FVG_SEQUENCE="previous day low setup followed by gap breakout"
 PAST_PRICE=r"(?:previous|two bars ago) (?:open|high|low|close)"
-OPERAND=rf"(?:{FVG_SEQUENCE}|{STRUCTURE}|{PAST_PRICE}|close|open|high|low|volume|vwap|(?:sma|ema|rsi)\s*\(?\s*\d+\s*\)?|\d+(?:\.\d+)?)"
+CHANNEL=r"donchian (?:upper|lower|midpoint) [1-9]\d{0,3}"
+OPERAND=rf"(?:{CHANNEL}|{FVG_SEQUENCE}|{STRUCTURE}|{PAST_PRICE}|close|open|high|low|volume|vwap|(?:sma|ema|rsi)\s*\(?\s*\d+\s*\)?|\d+(?:\.\d+)?)"
 CONDITION=re.compile(rf"({OPERAND})\s+(crosses above|crosses below|is above|is below|above|below|<=|>=|>|<)\s+({OPERAND})",re.I)
 
+
+from collections import namedtuple
+Scored = namedtuple("Scored", "threshold groups")
 
 def conditions(text):
     text=re.sub(r"^(?:buy|enter(?: long)?|sell|exit)\s+(?:when|if)\s+","",text.strip().lower())
     text=re.sub(r"\b(?:the )?closing price\b","close",text)
+    if text.startswith("score "):
+        header = re.fullmatch(r"score >= ([1-9]\d*) from (.+)", text)
+        if not header:
+            raise ValueError("Use score >= 3 from 1 x condition plus 2 x condition.")
+        groups = []
+        for term in header[2].split(" plus "):
+            item = re.fullmatch(r"([1-9]\d*) x (.+)", term)
+            if not item or "score " in item[2]:
+                raise ValueError("Specify a positive weight for each condition.")
+            groups.append((int(item[1]), conditions(item[2])))
+        if int(header[1]) > sum(weight for weight, _ in groups):
+            raise ValueError("Score exceeds available points.")
+        return Scored(int(header[1]), groups)
     clauses=re.split(r"\s+and\s+",text.rstrip("."))
     parsed=[]
     for clause in clauses:
@@ -94,6 +111,11 @@ def day_low_then_gap_break(bars,side=1):
 
 
 def operand(token,bars):
+    if re.fullmatch(CHANNEL, token):
+        _, band, period = token.split()
+        high = bars.high.shift().rolling(int(period)).max()
+        low = bars.low.shift().rolling(int(period)).min()
+        return high if band == "upper" else low if band == "lower" else (high + low) / 2
     if token==FVG_SEQUENCE:
         return day_low_then_gap_break(bars)
     if token.startswith("previous swing "):
@@ -156,6 +178,9 @@ def operand(token,bars):
 
 
 def evaluate(parsed,bars):
+    if isinstance(parsed, Scored):
+        points = sum(weight * evaluate(group, bars).astype(int) for weight, group in parsed.groups)
+        return points >= parsed.threshold
     result=pd.Series(True,index=bars.index)
     for left,op,right in parsed:
         a,b=operand(left,bars),operand(right,bars)

@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.env
+*.key
+*.zip
+runs/
+trials.lock
+peek.py
+liquiditymap-ai/
+engine-audit/
+final-submission/
+BTCUSDT-FVG-*.html

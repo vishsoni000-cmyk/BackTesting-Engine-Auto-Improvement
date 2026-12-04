@@ -1,0 +1,57 @@
+{
+  "instrument": "BTCUSDT",
+  "market": "perp",
+  "timeframe": "1h",
+  "data_range": {
+    "start": "2024-12-01",
+    "end": "2026-10-31"
+  },
+  "entry": {
+    "side": "short",
+    "mode": "all",
+    "conditions": [
+      {
+        "left": {
+          "ind": "ema",
+          "n": 9
+        },
+        "op": "cross_below",
+        "right": {
+          "ind": "vwap"
+        }
+      }
+    ]
+  },
+  "exit": {
+    "sl": {
+      "unit": "indicator_pct",
+      "ind": {
+        "ind": "vwap"
+      },
+      "value": 0.0033
+    },
+    "tp": {
+      "unit": "r_multiple",
+      "value": 2
+    },
+    "trailing": null,
+    "time_stop": null
+  },
+  "sizing": {
+    "fixed_qty": 0.01
+  },
+  "session_filter": null,
+  "max_positions": 1,
+  "sources": {
+    "instrument": "user_stated",
+    "market": "user_stated",
+    "timeframe": "user_stated",
+    "data_range": "user_stated",
+    "entry": "user_stated",
+    "exit": "user_stated",
+    "sizing": "user_stated",
+    "session_filter": "default_assumed",
+    "max_positions": "user_stated",
+    "entry.mode": "default_assumed"
+  }
+}

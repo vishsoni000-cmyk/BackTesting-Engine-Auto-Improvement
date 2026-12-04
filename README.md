@@ -1,322 +1,124 @@
-# AI Strategy Backtesting & Critic Agent
+# Booming Bulls strategy lab
 
-**[View the interactive BTCUSDT report in your browser](https://rawcdn.githack.com/vishsoni000-cmyk/BackTesting-Engine-Auto-Improvement/9416227b0f9b070c5d790ec7d620c9bee8358f31/BTCUSDT-hourly-channel-close-confirmed-cost-stress-critic-improve-context.html)**
+**[Open the finished strategy-and-critic report](liquiditymap-ai/results/strategy_lab/report.html)** in a browser. The lab backtests three trading rules on historical BTCUSDT and ETHUSDT perpetual futures. For each rule, a supervised decision tree learns which entries lost the most on average. The lab then replays the strategy with those entries skipped. **All three suggestions were rejected on validation**, so the November test used the original rules.
 
-If you see the **One more step** screen, click the red **Open the page** button to view the report.
+Inspect the [study JSON](liquiditymap-ai/results/strategy_lab/study.json) for the learned conditions, decisions, settings and metrics. For individual fills, open the [trade ledger](liquiditymap-ai/results/strategy_lab/trades.csv) and filter by `strategy` and `stage`. Each validation or test replay has its own rows, with entry and exit prices, fees, slippage, funding, net P&L and `R` (net P&L divided by the trade’s initial risk).
 
-A pipeline that backtests a cryptocurrency strategy on historical data, audits the result, stresses it, has an AI reviewer critique it, and then tests one proposed improvement under a pre-registered rule. It is built to say "no" when the evidence says no.
+**Delivery verdict: READY WITH LIMITATIONS.** The packaged study reproduced all three artifacts byte-for-byte. Report markup, table values and linked files passed inspection. Browser rendering still needs a visual check. [Release verification and limitations](RELEASE_VERIFICATION.md)
 
-- **Asset / data:** BTCUSDT, 60-minute candles, 2025-05-01 to 2025-11-30 (5,136 bars), `btc_1h.csv`
-- **Strategy under test:** EMA-filtered channel breakout. Buy on a close above the preceding 48 highs and above EMA(200); short on a close below the preceding 48 lows and below EMA(200). Next-open fills. Stop 1.5% and target 3% from fill.
-- **Costs:** 10 bps taker fee per side, fixed slippage 5 bps, spread 2 bps. Funding is **not modeled**.
-- **Engine:** `autobacktest` v0.1.0 (pre-existing, treated as read-only from stage 2 onward).
+## Four-minute EMA demonstration
 
----
+Extract the complete reviewer ZIP before opening the report so its adjacent files are available. Open **Ema Cross** in [report.html](liquiditymap-ai/results/strategy_lab/report.html). Keep [study.json](liquiditymap-ai/results/strategy_lab/study.json) beside it. The settings are under `protocol` and `execution`. All EMA figures below come from `strategies.ema_cross`, with replay names matching the report.
 
-## 1. Headline result
+1. **Trading rule and execution · about one minute.** From June through November 2025 UTC, the rule traded BTCUSDT and ETHUSDT perpetual futures. A completed 15-minute candle triggered a long when the 8-bar EMA crossed above the 24-bar EMA, or a short on the reverse cross. Entry used the next five-minute open. Each replay started with 10,000 USDT and allowed one position across the two markets. The stop was 1.5 average true ranges (ATR) away. The target was twice that distance, with the stop taking priority if both were touched in one bar. Positions lasted at most 48 five-minute bars. Sizing risked 0.5% of current equity, capped at 2× leverage. Each leg incurred a 4.5-basis-point taker fee and 2 basis points of slippage, plus impact where depth was available. Positions crossing funding times incurred the signed funding payment. [Signal and exit rules](liquiditymap-ai/strategy_lab.py) · [Portfolio and costs](liquiditymap-ai/backtest.py)
+2. **Training baseline · June–September.** Read `training` in the JSON. The original rule filled 630 trades, won 34.4%, and lost 6,578.11 USDT. Its average trade earned +0.002R before costs and −0.395R after costs. One R is the amount initially at risk on a trade. This puts trades of different sizes on a common scale.
+3. **Weakness and proposed change · training only.** Read the report’s **Critic finding**. A depth-two regression tree grouped completed training trades by entry-time features and compared their average net R. Its weakest group had 69 fills averaging −1.058R, versus −0.313R across the other 561. Its proposed rule was to skip a crossover when the 14-bar ATR was **at or below 0.125803% of the signal candle’s closing price** (as printed in `rule`). The next step was to replay that entry filter on a later month.
+4. **Validation · October.** Compare the first two EMA rows. Fills went from 143 to 141, win rate from 39.2% to 40.4%, mean net R from −0.185 to −0.142, and net P&L from −1,112.64 to −924.03 USDT. Profit factor (total winning net USDT divided by absolute losing net USDT) rose from 0.75 to 0.79. The filter cleared the 30-fill minimum and improved all three comparison metrics. Two absolute gates failed: mean net R had to exceed zero and profit factor had to exceed one. The October decision therefore retained the crossover with all eligible entries.
+5. **Final test · November.** Point to **Test selected** and **Test baseline**. Both replayed the frozen original EMA rule: 153 fills, 35.9% wins, −0.310R per fill and −2,055.24 USDT. Doubling fees, ordinary slippage and depth impact took that policy to −3,464.11 USDT. To inspect individual trades, follow **Trade ledger** and filter `strategy = ema_cross` and one `stage` at a time. The CSV contains validation and final-test fills. Training summaries and subgroup counts are saved in the JSON.
 
-| Item | Value |
-|---|---|
-| Closed trades | 70 (27 wins, 43 losses, win rate 38.57%) |
-| Closed net P&L at 10 bps per side | **−935.84 USDT** (marked P&L −896.10 incl. 39.74 open) |
-| Gross P&L at fill prices | +384.89 USDT |
-| Fees / slippage inside fills | 1,280.99 / 640.49 USDT (fees = 332.82% of absolute gross P&L) |
-| Break-even fee | **2.64 bps per side** (configured: 10) |
-| Net expectancy per trade | −13.37 USDT, 95% bootstrap CI [−66.30, +41.38], t = −0.48 |
-| Gross expectancy per trade | +4.80 USDT, 95% CI [−48.05, +59.51], t = 0.17 |
-| Trades needed to detect a 0.1R expectancy | about 2,319 (have 70) |
-| Planned vs realized stop | 1.50% planned, 1.92% realized (+28.04%) |
-| Realized payoff vs break-even win rate | payoff 1.41, break-even win rate 41.4%, actual 38.6% |
-| Long / Short gross | −397.00 / +733.09 (34 and 36 trades, not a finding) |
-| Buy and hold, same window | −432.95 USDT, max drawdown −34.76% (strategy: −21.85%) |
-| Random-entry Monte Carlo (approximate) | strategy at the 88.5th percentile of 1,000 runs; not significant |
-| Frozen improvement `range_pct > 0.922` | **FAIL** (trial 1): 39 of 70 trades kept, expectancy −13.37 → −14.61 |
-| AI critic verdict | **REJECT** (validated) |
+## Written requirements and evidence
 
-**One-line conclusion:** this configuration is not tradable at the configured costs, and the sample cannot distinguish its gross edge from zero.
+| Requirement | Implementation | What to inspect |
+| --- | --- | --- |
+| Historical backtesting | [signals, prepare and simulate](liquiditymap-ai/strategy_lab.py) and [portfolio](liquiditymap-ai/backtest.py) | Pick one validation replay in the [ledger](liquiditymap-ai/results/strategy_lab/trades.csv) for timestamps, fills, costs and net returns. |
+| AI performance evaluation | [learn and run](liquiditymap-ai/strategy_lab.py) fit a regression tree to training net R | Each strategy’s `training`, `training_gross_R` and `training_cost_R` in the [study](liquiditymap-ai/results/strategy_lab/study.json). |
+| Weakness identification | [learn](liquiditymap-ai/strategy_lab.py) selects the losing leaf with the lowest average net R | Each **Critic finding** in the [report](liquiditymap-ai/results/strategy_lab/report.html) compares the subgroup with the remaining training fills. |
+| Improvement suggestions | [filtered, passes and run](liquiditymap-ai/strategy_lab.py) replay the proposed skip rule and gate adoption | Compare **Validation baseline** and **Validation critic** in the [report](liquiditymap-ai/results/strategy_lab/report.html), then check `adopted` in the [study](liquiditymap-ai/results/strategy_lab/study.json). |
 
----
+## Reproduce the study in PowerShell
 
-## 2. Architecture
+Extract the ZIP. In File Explorer, open the folder containing this README and the `liquiditymap-ai` folder. Type `powershell` in the address bar and press Enter. This starts PowerShell in the folder the commands below expect. If you are using the original workspace on this PC, you can instead run `Set-Location -LiteralPath 'C:\Users\Admin\Documents\ChatGPT\Booming Bulls' -ErrorAction Stop` from any PowerShell prompt.
 
-```
- autobacktest engine ──► base report (HTML with embedded `runs` JSON)
-                               │
-        audit_report.py ◄──────┤  5 integrity checks (read-only)
-                               ▼
-        cost_stress.py  ──►  <stem>-cost-stress.html
-                               │   + Cost stress section, + Execution realism section
-                               ▼
-        critic.py packet ──►  critic_packet.json  (+ critic_prompt.md)
-                               │
-                       [ AI reviewer, offline ]  ──► critic_response.json
-                               │
-        critic.py validate ─►  critic_validated.json  (grounding + look-ahead checks)
-        critic.py render   ─►  <stem>-cost-stress-critic.html
-                               ▼
-        improve.py       ──►  frozen_rule.json, trials.jsonl, improve_result.json
-                               │   + Before / After card  → <stem>-...-improve.html
-                               ▼
-        context_stats.py ──►  <stem>-...-improve-context.html   (final report)
-                                 + long/short, monthly, buy-and-hold, CIs, Monte Carlo
+The package includes the [six archived Parquet files](#data-required-for-a-reviewer-handoff). For a fresh installation, use 64-bit CPython 3.14.3 and a new environment directory. The pandas version below is specific to reproducing this study. The project-wide requirements also install packages for other research tools.
+
+```powershell
+Set-Location -LiteralPath .\liquiditymap-ai -ErrorAction Stop
+py -3.14 -m venv .venv-review-reference
+if ($LASTEXITCODE) { throw 'Environment creation failed' }
+.\.venv-review-reference\Scripts\python.exe -m pip install --no-compile -r .\requirements.txt pandas==2.3.3
+if ($LASTEXITCODE) { throw 'Dependency installation failed' }
+$studyOut = Join-Path $env:TEMP ('strategy_lab_' + [guid]::NewGuid().ToString('N'))
+.\.venv-review-reference\Scripts\python.exe -Es .\strategy_lab.py --config .\strategy_protocol.json --out $studyOut
+if ($LASTEXITCODE) { throw 'Study failed' }
+foreach ($name in 'report.html', 'study.json', 'trades.csv') {
+    $saved = (Get-FileHash -LiteralPath (Join-Path .\results\strategy_lab $name)).Hash
+    $fresh = (Get-FileHash -LiteralPath (Join-Path $studyOut $name)).Hash
+    [pscustomobject]@{ File = $name; SHA256 = $fresh; MatchesReference = ($fresh -eq $saved) }
+}
 ```
 
-Design rule: every stage after the engine is a **post-processor**. It reads a finished report, never edits it, and writes a new HTML file with one new `<section>`. The embedded `runs` JSON and the original `<script>` blocks are not touched by these stages.
+## What the critic tests
 
----
+Signals use completed 15-minute candles, with entry at the next five-minute open. The [implementation](liquiditymap-ai/strategy_lab.py) defines three strategies.
 
-## 3. Folder layout and file reference
-
-[View the final report online](https://rawcdn.githack.com/vishsoni000-cmyk/BackTesting-Engine-Auto-Improvement/9416227b0f9b070c5d790ec7d620c9bee8358f31/BTCUSDT-hourly-channel-close-confirmed-cost-stress-critic-improve-context.html) or [open its GitHub file page](BTCUSDT-hourly-channel-close-confirmed-cost-stress-critic-improve-context.html) to download a copy.
-
-If you see the **One more step** screen, click the red **Open the page** button to view the report.
-
-All five HTML reports are in the repository root. Each stage adds a section to the preceding report.
-
-| Report | What it contains |
+| Strategy | Entry signal |
 | --- | --- |
-| [Base backtest](BTCUSDT-hourly-channel-close-confirmed.html) | Trades, equity, metrics, execution settings, and the engine review. |
-| [Cost stress](BTCUSDT-hourly-channel-close-confirmed-cost-stress.html) | Fee sensitivity, break-even fees, and planned versus realized execution. |
-| [AI critic](BTCUSDT-hourly-channel-close-confirmed-cost-stress-critic.html) | The validated review and its supporting evidence. |
-| [Improvement trial](BTCUSDT-hourly-channel-close-confirmed-cost-stress-critic-improve.html) | Before-and-after results for the frozen rule. |
-| [Final report with context](https://rawcdn.githack.com/vishsoni000-cmyk/BackTesting-Engine-Auto-Improvement/9416227b0f9b070c5d790ec7d620c9bee8358f31/BTCUSDT-hourly-channel-close-confirmed-cost-stress-critic-improve-context.html) | All preceding sections, plus monthly and long/short results, buy-and-hold performance, confidence intervals, and the random-entry comparison. |
+| `ema_cross` | Go long when the 8-bar exponential moving average crosses above the 24-bar average, or short on a downward cross. |
+| `channel_breakout` | Go long on the first close above the prior 20-bar high, or short on the first close below the prior 20-bar low. |
+| `band_reentry` | Fade a return across the breached edge of a 20-bar, two-standard-deviation band. Go long after a close below the lower band returns to or above it, or short on the reverse move from above the upper band. |
 
-### Engine and market data
+The [study protocol](liquiditymap-ai/strategy_protocol.json) assigns three consecutive UTC periods to different decisions.
 
-| Repository path | Role |
+1. **Train, June–September 2025.** Fit one regression tree per strategy to net R per historical fill. The tree uses candle range in average true range (ATR) units, relative volume, ATR as a percentage of price, and trend in ATR units aligned with trade direction. Its only proposed change is to skip entries matching the leaf with the lowest mean net R, provided that leaf is a losing subgroup. For example, the EMA tree found 69 low-volatility fills averaging −1.058R, compared with −0.313R for the other 561.
+2. **Validate, October 2025.** Replay both the baseline and the proposed filter. Adoption requires at least 30 filtered fills, positive mean net R, higher mean net R and net USDT than the baseline, and a profit factor above both 1 and the baseline’s defined profit factor.
+3. **Test, November 2025.** Freeze the validation choice and replay it alongside the baseline on held-out data. A separate stress replay doubles fees, slippage and modeled depth impact.
+
+| Saved decision | Validation mean net R, baseline → filter | Reason |
+| --- | ---: | --- |
+| EMA cross · reject | −0.185 → −0.142 | Skipping low-ATR entries reduced the loss per fill, but expectancy stayed negative. |
+| Channel breakout · reject | −0.207 → −0.197 | Its low-ATR filter also left expectancy negative. |
+| Band reentry · reject | −0.278 → −0.296 | Skipping entries with low ATR and an opposing trend worsened expectancy. |
+
+## Data required for a reviewer handoff
+
+Supply the project source and the four readable JSON files in `liquiditymap-ai`: `strategy_protocol.json`, `backtest_config.json`, `protocol.json` and `edge_protocol.json`. The last two are read during shared-module imports. Place the following six files in `liquiditymap-ai/data/edge_history/`. These SHA-256 hashes identify the exact local inputs used for the comparison.
+
+| File | SHA-256 |
 | --- | --- |
-| [engine-publication/audit/hourly_channel.py](engine-publication/audit/hourly_channel.py), [engine-publication/src/autobacktest/](engine-publication/src/autobacktest/) | The script and engine package that generated the base report. The script aggregates 15-minute spot candles into hourly bars and runs the channel strategy. |
-| [engine-publication/audit/get_history.py](engine-publication/audit/get_history.py), [engine-publication/audit/run.py](engine-publication/audit/run.py), [engine-audit/audit/data/](engine-audit/audit/data/) | The download script verifies the monthly spot archives. The history loader reads the seven BTCUSDT archives for May through November 2025. |
-| [autobacktest/](autobacktest/), [autobacktest/tools/audit_report.py](autobacktest/tools/audit_report.py) | The top-level engine package includes its CLI, configuration, prompts, tests, and the tool that runs five integrity checks on the base report. |
-| [download_klines.py](download_klines.py), [klines/](klines/), [prep_data.py](prep_data.py), [klines_std/](klines_std/), [btc_1h.csv](btc_1h.csv) | The download script fetches hourly BTCUSDT futures data into `klines/`. The preparation script standardizes each month in `klines_std/` and combines the months into `btc_1h.csv` for the context statistics. |
+| BTCUSDT.parquet | `1e127e3229528eef31ca20f1ebdd64c9e6c782dd2153d674a2e4b42ecb9939ad` |
+| ETHUSDT.parquet | `de79dd99b7e2b463ba432255bd479ec77c704877ee607e8e171d6e9e57ebd983` |
+| BTCUSDT_funding.parquet | `d9d40b27a3847ceb824f1d9642f5db908f0efe8f831a92e37da779fb0e4544c5` |
+| ETHUSDT_funding.parquet | `0170a4dc4b7a8c3d36231ad81cb5a066eee05c4ffb98126bfeb88fd7cf0216cb` |
+| BTCUSDT_depth.parquet | `4803d9122e658c151cc8d84560f352be27796a8f1232bc698c96f477ab900a25` |
+| ETHUSDT_depth.parquet | `672e98566f28ed76439a6d5a90955dfca1d21e339da332d248c0e30ebabc5fc7` |
 
-### Analysis scripts, tests, and saved results
+For each symbol, the local archive has 61,632 five-minute candles from May 1 through November 30, 2025 UTC. All 52,848 expected bars from May 31 at 12:00 through November 30 at 23:55 have complete OHLCV, including the 12-hour warm-up for 48 completed 15-minute bars. Each funding file has 642 observations, with 549 inside the study. The largest gap including both period boundaries is 8 hours and 16 milliseconds (9 hours allowed). Every payment has a candle-open price within the five-minute lookup window.
 
-| Files in the repository root | Role |
-| --- | --- |
-| [cost_stress.py](cost_stress.py), [test_cost_stress.py](test_cost_stress.py) | Calculate and test fee sensitivity, break-even fees, and execution realism. |
-| [critic.py](critic.py), [test_critic.py](test_critic.py) | Build the evidence packet, validate the reviewer's reply, and render the critic section. |
-| [critic_prompt.md](critic_prompt.md), [critic_packet.json](critic_packet.json) | Instructions and numerical evidence supplied to the reviewer. |
-| [critic_response.json](critic_response.json), [critic_validated.json](critic_validated.json) | The saved reviewer reply and the validator's findings. |
-| [improve.py](improve.py), [test_improve.py](test_improve.py) | Freeze the proposed rule, compare trade outcomes, and apply the pre-registered pass criteria. |
-| [frozen_rule.json](frozen_rule.json), [trials.jsonl](trials.jsonl), [improve_result.json](improve_result.json) | The rule and its hash, the trial log, and the before-and-after results. |
-| [context_stats.py](context_stats.py), [test_context_stats.py](test_context_stats.py) | Generate and test the context statistics appended to the final HTML report. |
+Each depth file has 252,243 observations from September 1 at 00:00:07 through November 30 at 23:59:32 UTC. The files themselves are required. For each entry and exit, the model uses the latest strictly earlier snapshot up to two minutes old, taking ask depth for a buy and bid depth for a sell. An absent or stale snapshot, or nonpositive or nonfinite depth on that side, gives zero additional modeled impact for that leg. Fees and ordinary slippage still apply. June through August therefore have no depth impact.
 
----
+**Delivery inventory.** The reviewer ZIP includes these six original archives, both reviewer documents, the study source and shared imports, configuration, requirements, the selected tests and their configuration, the verification script and all three reference outputs. The workspace Git index is empty and the data are ignored, so use the ZIP for delivery. Regeneration from upstream remains unverified. The included archives support the full demonstration offline after dependency installation. See the [release verification](RELEASE_VERIFICATION.md) for commands, ledger reconciliation and outstanding limitations.
 
-## 4. Setup (Windows)
+## Execution
 
-1. Install Python 3.14 from python.org. Use the `py` launcher for **every** command (`py -m ...`). The bare `python` command opens the Microsoft Store stub on this machine.
-2. Install pytest: `py -m pip install pytest`
-3. Open Command Prompt and go to the project root:
-   ```
-   cd "C:\Users\Admin\Documents\ChatGPT\Booming Bulls"
-   ```
-4. Keep `btc_1h.csv` in this folder (used by `context_stats.py`).
+The run reads local five-minute candles, funding and depth snapshots from [data/edge_history](liquiditymap-ai/data/edge_history/). It uses [backtest.py](liquiditymap-ai/backtest.py) for portfolio execution with the [execution settings](liquiditymap-ai/backtest_config.json), and [edge_experiment.py](liquiditymap-ai/edge_experiment.py) for depth lookup and summary metrics. Run from the full `liquiditymap-ai` directory so shared imports can read their local configuration. The strategy-import UI, sibling engines and separate squeeze experiments require no reviewer setup for this study.
 
-No other third-party packages are needed by the post-processors; they use the standard library. (`auto` mode uses `urllib`.)
+## Clean-environment comparison
 
----
+On Windows 10 build 19045, AMD64, the original environment used CPython 3.14.3 and enabled system packages. The clean runs used the same base interpreter with system packages disabled. The CLI flag `-Es` ignores Python environment variables and disables the user package directory. Each run used an explicit `--out` because the default destination holds the reference artifacts.
 
-## 5. Quick start: rebuild the final report from the base report
+The first clean install used the [declared requirements](liquiditymap-ai/requirements.txt) as written. It selected pandas 3.1.2 and ran to completion. Both the HTML and JSON matched the reference bytes, including all learned rules, adoption decisions and metrics. The two CSVs contained the same 37 columns and 2,572 rows in the same order, with identical timestamps and counts for all 15 strategy/replay combinations. Only `volume_ratio` differed, in 2,077 rows. Its largest absolute difference was 8.2 × 10⁻¹⁴. All fill prices, costs, returns and other CSV fields matched exactly.
 
-Run these from the project root, one at a time. File names are fixed by each script's naming rule (`<stem>-cost-stress`, `-critic`, `-improve`, `-context`).
+The difference arises in pandas volume aggregation. On identical five-minute BTC volume inputs, the 15-minute sums and the shifted 20-bar rolling means differed between environments. For the October 26 09:30 UTC BTC entry, the numerator was 6455.094999999999 in both. The preceding mean was 255.6178499999998 with pandas 2.3.3 and 255.61785000000063 with 3.1.2. The resulting ledger values were 25.252911719584546 and 25.252911719584464. The comparison uses exact file hashes throughout.
 
-```
-py autobacktest\tools\audit_report.py "BTCUSDT-hourly-channel-close-confirmed.html"
-py cost_stress.py "BTCUSDT-hourly-channel-close-confirmed.html"
-py critic.py packet "BTCUSDT-hourly-channel-close-confirmed-cost-stress.html"
-```
+The second fresh install added only the pandas version to the install command. It reproduced the reference 15-minute volumes and rolling means for the entire BTC history and all three saved artifacts byte-for-byte. Both CLI runs exited 0. The second emitted NumPy timedelta deprecation warnings. Its `pip check` passed. A runtime audit of each environment found that its own site-packages directory supplied every loaded third-party module.
 
-Now the **offline AI step** (section 7): paste `critic_prompt.md` and `critic_packet.json` into an AI chat, save the JSON reply as `critic_response.json` (UTF-8) in this folder. Then:
+| Artifact | Reference and pandas 2.3.3 run SHA-256 | Unconstrained run SHA-256 |
+| --- | --- | --- |
+| report.html | `a58cd90d62642d1c8b561ca3ccb7ae974c52a595f5fb77ed688cfdd1f522ba1f` | Same |
+| study.json | `947232b3f437b34cb6ec80b92925e69428a500bacf94f880770ed2c0cbe8811c` | Same |
+| trades.csv | `9ed7124e2a6de8f2886ee7c7bcdcb983039c524d8e6eef3f4d45de0305ceb053` | `ce4b35030f6b396f177eb25507e9abcb9dc1e153bab2c7a1f0c19bcc2b2c0c2d` |
 
-```
-py critic.py validate "BTCUSDT-hourly-channel-close-confirmed-cost-stress.html" critic_response.json
-py critic.py render   "BTCUSDT-hourly-channel-close-confirmed-cost-stress.html" critic_validated.json
-py improve.py "BTCUSDT-hourly-channel-close-confirmed-cost-stress-critic.html" critic_validated.json
-py context_stats.py "BTCUSDT-hourly-channel-close-confirmed-cost-stress-critic-improve.html" --data btc_1h.csv
-start "" "BTCUSDT-hourly-channel-close-confirmed-cost-stress-critic-improve-context.html"
+**Recorded commands** (PowerShell, from the workspace root). These output directories were new for the review. Use the unique output path in the quick start for subsequent runs.
+
+```powershell
+Set-Location -LiteralPath .\liquiditymap-ai
+py -3.14 -m venv .venv-review
+.\.venv-review\Scripts\python.exe -m pip install -r .\requirements.txt
+.\.venv-review\Scripts\python.exe -Es .\strategy_lab.py --config .\strategy_protocol.json --out .\results\strategy_lab_review_declared
+
+py -3.14 -m venv .venv-review-reference
+.\.venv-review-reference\Scripts\python.exe -m pip install --no-compile -r .\requirements.txt pandas==2.3.3
+.\.venv-review-reference\Scripts\python.exe -Es .\strategy_lab.py --config .\strategy_protocol.json --out .\results\strategy_lab_review_reference
 ```
 
-If a stage refuses to write because its output already exists, delete only that stage's output file and run it again. Never delete an input.
-
-Re-running `improve.py` appends another line to `trials.jsonl` (trial number increments). That is intentional: it is the record of how many times you looked.
-
----
-
-## 6. Stage by stage
-
-### Stage 0: Engine run (not part of the post-processors)
-Generates the base report. Record the exact engine command here before you submit: `<ENGINE COMMAND USED TO GENERATE THE BASE REPORT>`. The report must contain `const runs=[{...}]` in its last script. The post-processors parse it with `json.JSONDecoder().raw_decode`, never with a regex over the page.
-
-### Stage 1: Integrity audit (`audit_report.py`)
-Output on success: `<file>: audit passed (1 run)`. It asserts, with tolerances:
-1. Final equity = capital + sum(closed net) + open net, within 0.01 USDT.
-2. For every trade: gross − fees = net.
-3. For every trade: gross = direction × (exit − entry) × qty.
-4. No overlapping trades.
-5. Daily Sharpe recomputed from the daily equity matches the report (√365 annualization).
-
-It fails with a non-zero exit code and a message on any mismatch. Totals that include the open position (fees, gross) are shown as information, not asserted against closed-trade sums.
-
-### Stage 2: Cost stress and execution realism (`cost_stress.py`)
-- **Cost stress:** re-prices every closed trade at 0, 2, 5, 10, 20 bps per side. Slippage is already inside the fills and is not added again. The row for the configured fee must equal the report's closed net P&L (asserted).
-- **Break-even fee:** `sum(gross) / sum(qty × (entry + exit)) × 10,000`.
-- **Funding:** shown as "funding: not modeled" in red, never as 0.
-- **Execution realism:** trades are classed Stop / Target / Other by realized move vs planned distance (0.75 threshold). Shows planned vs realized distance, realized payoff, break-even win rate, "realized R met plan %" (cost-adjusted).
-
-### Stage 3: AI critic packet (`critic.py packet`)
-Writes `critic_packet.json`: meta, metrics, cost stress, execution realism, statistics (bootstrap CI, t-stats, SD of R, trades needed), long/short, monthly, the engine's own review, allowed rule fields, forbidden fields, and a trial note. Every value is reachable by a dotted path, for example `statistics.net_expectancy_ci95[0]`.
-
-Allowed rule fields (known at entry): `direction`, `range_pct`, `volume_ratio`, `entry_hour_utc`, `entry_dow`.
-Forbidden (look-ahead): `mfe`, `mae`, `hold`, `R`, `net`, `gross`, `exit`, `exit_price`, `fees`.
-
-### Stage 4: Validate and render (`critic.py validate`, `critic.py render`)
-See section 7.
-
-### Stage 5: Improvement test (`improve.py`)
-1. **Freeze first:** writes `frozen_rule.json` (rule, SHA-256 of rule + data hash, timestamp, the pass-test text) **before** any result is computed. A different rule without `--new-trial` is refused.
-2. **Measure:** baseline vs rule on closed trades: count, net P&L, expectancy per trade, profit factor, win %, max drawdown % (trade-by-trade equity from capital).
-3. **Uncertainty:** paired bootstrap CI of `delta_expectancy = mean(net | kept) − mean(net | all)`, 20,000 resamples, seed 7.
-4. **Stability:** the same comparison in the first and second half of the trades by entry time.
-5. **Pre-registered verdict:**
-   - PASS only if: delta > 0, CI lower bound > 0, kept ≥ 40% of trades, same sign in both halves, and a holdout report is supplied where delta > 0 with CI lower bound > 0.
-   - FAIL if delta ≤ 0 on the main window (or on the holdout when supplied).
-   - Otherwise INCONCLUSIVE.
-   - Without `--holdout`, PASS is impossible, because the threshold may have been learned on the same window.
-6. **Log:** one line in `trials.jsonl` per run.
-
-Result for `range_pct > 0.922`: FAIL. Kept 39 of 70, net −569.98 vs −935.84 (looks better only because it trades less), expectancy per trade −14.61 vs −13.37, delta −1.25, CI [−51.21, +47.38]. First half −38.33 → −70.12, second half +11.59 → +32.96 (sign flips).
-
-Optional holdout: run the same spec on other dates (for example 2024-12-01 to 2025-04-30 and 2025-12-01 onward) into new report files and pass them with `--holdout fileA.html fileB.html`.
-
-### Stage 6: Context statistics (`context_stats.py`)
-- Long vs Short table and monthly table (by UTC exit month).
-- Buy and hold over the same first open to last close, same capital, 10 bps fee plus 5 bps slippage on entry and exit.
-- Expectancy CIs and t-stats, trades needed line ("have 70, need 2319").
-- **Random-entry Monte Carlo:** 1,000 runs of 70 random entries with random direction, same stop/target rule and costs. Labeled **approximate**: the CSV opens do not reproduce the engine's recorded fills on 70 of 70 trades, and the random-entry median (−2,834.90) and 95th percentile (−43.16) sit far below the strategy, so read the 88.5th-percentile rank as a sanity check, not evidence.
-
----
-
-## 7. The AI critic loop (offline, validated)
-
-There is no API key in this setup, so the AI sits in the loop through files.
-
-**Step by step**
-1. `py critic.py packet <cost-stress report>` creates `critic_packet.json`.
-2. Open `critic_prompt.md` and `critic_packet.json`. Paste both into an AI chat (prompt first, packet below).
-3. Copy only the JSON object the AI returns. Save it in this folder as `critic_response.json`, encoding UTF-8.
-4. `py critic.py validate <report> critic_response.json` → prints `PASS` or every rejection reason, and writes `critic_validated.json`.
-5. `py critic.py render <report> critic_validated.json` → writes the `...-critic.html` file with a green **validated** or red **rejected** badge.
-
-**Required reply schema**
-```
-{"weaknesses":[{"claim":str,"evidence":[{"path":str,"value":number}],"severity":"high|medium|low"}],
- "proposals":[{"rule_dsl":str,"rationale":str,"evidence":[{"path":str,"value":number}],"expected_effect":str}],
- "verdict":{"label":"REJECT|INCONCLUSIVE|PROMISING","reason":str}}
-```
-Rule grammar: clauses joined by `AND`; `field op number` with `> >= < <= ==`, or `direction == "Long"`.
-
-**The validator rejects (and lists all reasons) when:**
-1. JSON is invalid, the schema is wrong, there are more than 3 proposals, or a severity/label is unknown.
-2. An evidence path does not exist in the packet.
-3. An evidence value differs from the packet by more than 0.5%.
-4. A number written in claim, rationale, expected-effect or reason text matches no packet number within 0.5%.
-5. A rule uses a field outside the allowed list (reported as a "look-ahead field" for the forbidden list) or breaks the grammar.
-6. The verdict is PROMISING while the net-expectancy CI includes zero.
-
-It also adds an in-sample preview per valid rule, labeled "NOT evidence", and a warning if a rule keeps fewer than 40% of trades.
-
-**Guard test you can run:** change `1.92%` to `2.92%` in a claim in `critic_response.json` and re-run `validate`. It must print `unsupported number 2.92`. Change it back.
-
-**Optional live mode:** `py critic.py auto <report>` calls the Anthropic API if `ANTHROPIC_API_KEY` is set and `CRITIC_MODEL` names a model; otherwise it prints the manual steps above. This path is not exercised by the tests (no network in tests).
-
-The AI cannot see raw trades. It sees only the packet, so it cannot cherry-pick a rule from the trade list.
-
----
-
-## 8. Reading the final report
-
-Open `...-improve-context.html`. Below the original tabs (Overview, Equity, Calendar, Daily P&L, Time & day, Symbols & strategies, Distributions, Risk (R), Behavior, Trade log, Critic, Import) you will find, in file order: **AI critic**, **Before / After**, **Context statistics** (including the cost stress table), and **Execution realism**.
-
-| Section | What to look at |
-|---|---|
-| AI critic | Green "validated" badge, REJECT verdict, 7 weaknesses each with evidence paths and values, the single proposal and its preview, the rule-based review, and the footer saying the critic is offline. |
-| Before / After | Red FAIL badge, frozen rule and short hash, trial number, deltas, half-split table, skipped-trades line, "sealed test split not used". |
-| Context statistics | Side table, monthly table, buy-and-hold comparison, CI table, "have 70, need 2319", Monte Carlo (approximate), cost stress with break-even fee. |
-| Execution realism | Stop 1.50% planned vs 1.92% realized, target 3.00% vs 3.30%, payoff and break-even win rate. |
-
-Note: the Before/After max drawdown (21.05% before) is computed on the trade-by-trade equity path; the report's own −21.85% uses the intraday equity path. Both are correct for their basis.
-
----
-
-## 9. Tests and audits
-
-Run tests from the project root and never run bare `py -m pytest` there (it collects every project in the folder, including `liquiditymap-ai`, and fails with dozens of collection errors).
-
-```
-py -m pytest autobacktest\tests -q
-py -m pytest test_cost_stress.py test_critic.py test_improve.py test_context_stats.py -q
-py autobacktest\tools\audit_report.py "<final report>.html"
-```
-
-Known counts: engine suite 103 passed, `test_cost_stress.py` 3, `test_critic.py` 11, `test_improve.py` 7. Hand-computed examples with the arithmetic in comments back each statistics test.
-
----
-
-## 10. Troubleshooting (errors that actually occurred)
-
-| Symptom | Cause | Fix |
-|---|---|---|
-| `Python was not found; run without arguments to install from the Microsoft Store` | The `python` command is the Store stub. | Use `py` and `py -m`. |
-| `No module named 'tools'` / `can't open file ...\tools\audit_report.py` | Wrong folder, or the script is under `autobacktest\tools\`. | `cd` to the project root and run `py autobacktest\tools\audit_report.py ...`. |
-| `audit failed: Invalid argument ...*.html` | A `*` wildcard was typed into the file name. | Use the exact file name. |
-| `ModuleNotFoundError: No module named 'autobacktest'` in pytest | Tests were run from inside `autobacktest\`. | Run from the root: `py -m pytest autobacktest\tests -q`. |
-| 48 collection errors | Bare `pytest` in the root collected every project. | Always name the tests path or files. |
-| `git status` shows `?? autobacktest/` | The folder is untracked, so git cannot show changes inside it. | Compare file timestamps instead (PowerShell `Get-ChildItem ... LastWriteTime`). |
-| `critic.py` says unsupported number | The AI text contains a number not in the packet. | Fix the reply (use packet numbers within 0.5%) and re-run `validate`. |
-
----
-
-## 11. Limitations (read before citing any number)
-
-1. **One asset, one window, 70 trades.** The packet's own power estimate calls for about 2,319 trades to detect a 0.1R expectancy.
-2. **Funding is not modeled.** Perpetual-futures funding is a real cost or income for 49% of the bars the strategy was in the market.
-3. **The AI critic is offline.** The validator checks numeric grounding, schema and look-ahead fields. It does not judge reasoning quality, and the reviewer sees only the packet.
-4. **Trade-level bootstrap assumes independent trades.** Trades are serially correlated in practice, so the intervals are, if anything, optimistic.
-5. **The tested threshold is not out-of-sample.** `0.922` came from the engine's own in-window analysis. No holdout was run, and the sealed test split was never used.
-6. **Monte Carlo is approximate** (see stage 6). It does not reproduce the engine's recorded fills.
-7. **The number of strategy variants tried is not recorded for the base strategy.** `trials.jsonl` only counts attempts made by `improve.py`.
-8. **Reproducibility:** the base report's `git_sha` ends in "(local changes)". Commit, then regenerate the base report and rerun stages 2 to 6 before submitting a reproducibility claim.
-9. **Architecture:** post-processors inject HTML into finished reports. This keeps the engine untouched, but a native engine implementation would be cleaner.
-10. **Early engine edits:** one early attempt at stage 2 was allowed to edit the engine and regenerated the base report with a funding line, a `cost_stress` key and one extra review sentence in the `runs` JSON. From stage 2 (revised) onward, no engine files were edited; verify with file timestamps before stating "engine untouched".
-
----
-
-## 12. Design decisions and why
-
-- **Post-processors, not engine changes:** keeps the audited engine stable and every addition removable (removing the new section reproduces the input report byte for byte).
-- **Audit before analysis:** nothing is interpreted until equity reconciles to the cent.
-- **Costs first:** with a 2.64 bps break-even and a 10 bps configured fee, costs decide the outcome, so every later stage reports cost sensitivity.
-- **R and USDT both:** R shows risk-normalized quality, USDT shows the account result. They are not interchangeable (realized payoff 1.41 in USDT, 1.46 in R).
-- **Pre-registration:** the pass test is written to disk before results exist, so the verdict cannot be tuned after the fact.
-- **Trial log:** a count of attempts is the input a deflated-Sharpe style correction needs.
-- **AI behind a validator:** the AI proposes, the validator disposes. A fabricated number or a look-ahead field is rejected visibly.
-
----
-
-## 13. Roadmap
-
-1. Commit and regenerate the whole chain with a clean `git_sha`.
-2. Run holdout reports and pass them to `improve.py --holdout`.
-3. Calibrate the Monte Carlo against the engine's fills; report the mismatch.
-4. Add funding data and a funding line with real numbers.
-5. Add deflated Sharpe from `trials.jsonl`.
-6. Extend to more assets and a multi-year window to reach thousands of trades.
-7. Exercise `critic.py auto` with a live key and compare its output with the offline reviewer.
-
----
-
-## 14. AI-assisted development disclosure
-
-The code was written with an AI coding assistant (Codex, GPT Astra 6.2 Medium) from written specifications and acceptance tests prepared with another AI assistant (Claude). The offline critic reply in `critic_response.json` was written by Claude from `critic_packet.json` and validated by `critic.py`. Every stage was accepted only after its tests passed and its numbers were checked against an independent calculation.
+**Observed imports in the exact-match run** (pip 25.3). The numerical, model and Parquet stack loaded numpy 2.5.5, pandas 2.3.3, scipy 1.18.1, scikit-learn 1.9.1, pyarrow 26.0.1, joblib 1.6.0 and threadpoolctl 3.8.0. Shared imports also loaded duckdb 2.0.1, aiohttp 3.14.5 and websockets 17.4. Other loaded distributions were aiohappyeyeballs 2.7.1, aiosignal 1.4.0, attrs 26.1.0, charset-normalizer 3.5.3, cloudpickle 3.1.3, frozenlist 1.8.0, idna 3.20, multidict 7.2.1, narwhals 2.30.0, propcache 0.5.4, python-dateutil 4.0.0, pytz 2026.6, tzdata 2026.6 and yarl 1.25.1. The unconstrained run used pandas 3.1.2 and did not load pytz. The other observed versions matched.

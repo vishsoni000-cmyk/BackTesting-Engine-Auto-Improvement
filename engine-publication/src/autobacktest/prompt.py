@@ -72,6 +72,8 @@ def backtest(candles, starting_cash=10000, fee_bps=10, slippage_bps=5, *, execut
 def normalize_condition(value, repairs):
     original=value
     value=" ".join(value.split())
+    value=re.sub(r"\b(?:the )?(upper|lower|midpoint) donchian(?: channel)?(?: band)?\s*\(?(\d+)\)?", r"donchian \1 \2", value)
+    value=re.sub(r"\bdonchian(?: channel)?\s*\((\d+)\)\s*(upper|lower|midpoint)(?: band)?", r"donchian \2 \1", value)
     value=re.sub(r"\b(?:(?:the )?(?:market|price|candle) )?(?:closing|closes) (above|below)\b",r"close is \1",value)
     value=re.sub(
         r"\bclose (?:is )?below (?:the )?previous day low\s+(?:and then|and|then)\s+"
@@ -112,7 +114,10 @@ def normalize_condition(value, repairs):
     ]:
         value=re.sub(pattern,replacement,value)
     value=" ".join(value.split())
+    from .rule_strategy import Scored
     parsed=conditions(value)
+    if isinstance(parsed, Scored):
+        parsed = [clause for _, group in parsed.groups for clause in group]
     for left,_,right in parsed:
         for term in (left,right):
             m=re.fullmatch(r"(sma|ema|rsi)\((\d+)\)",term)
@@ -216,7 +221,7 @@ def translate(prompt):
                     raise ValueError(f"Invalid or repeated {key} setting.")
                 found[key]=val
                 continue
-            names=r"(stop[ -]?loss|take[ -]?profit|profit target|trailing stop)"
+            names=r"(stop[ -]?loss|take[ -]?profit|profit target|target|trailing stop)"
             pct=r"(\d+(?:\.\d+)?|\.\d+)\s*(?:%|percent)"
             before=re.fullmatch(pct+r"\s+"+names,part)
             after=re.fullmatch(names+r"\s*(?:(?:at|of|to|is)\s+|[:=]\s*)?"+pct,part)

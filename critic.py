@@ -152,6 +152,21 @@ def keeps(trade, clauses):
     return True
 
 
+# Each metric fixes the evidence source, unit, benchmark and report wording.
+HEADLINES = {
+    "closed_net_pnl": ("metrics.Account.Closed net P&L", "Closed net P&L", {
+        "< 0": "The strategy lost money after costs.",
+        "> 0": "The strategy was profitable after costs.",
+        "== 0": "The strategy broke even after costs.",
+    }),
+    "marked_net_pnl": ("metrics.Account.Net P&L", "Marked net P&L", {
+        "< 0": "Marked net P&L was negative.",
+        "> 0": "Marked net P&L was positive.",
+        "== 0": "Marked net P&L was zero.",
+    }),
+}
+
+
 def validate(response, packet, trades, initial_errors=()):
     errors, warnings, previews = list(initial_errors), [], []
     lookup = dict(leaves(packet))
@@ -203,7 +218,35 @@ def validate(response, packet, trades, initial_errors=()):
             elif numeric(value) and not matches(value, lookup[path]):
                 errors.append(f"{where}: {value} disagrees with {path} = {lookup[path]}")
 
-    root = fields(response, "response", ("weaknesses", "proposals", "verdict"))
+    root = fields(response, "response", ("headline_facts", "weaknesses", "proposals", "verdict"))
+    verified = []
+    facts = array(root, "headline_facts", "response")
+    if not facts:
+        errors.append("At least one headline fact is required")
+    for i, fact in enumerate(facts):
+        loc = f"headline_facts[{i}]"
+        item = fields(fact, loc, ("metric", "comparison", "path"))
+        metric, comparison = item.get("metric"), item.get("comparison")
+        if not isinstance(metric, str) or metric not in HEADLINES:
+            errors.append(f"{loc}: unknown headline metric {metric!r}")
+            continue
+        path, label, sentences = HEADLINES[metric]
+        if item.get("path") != path:
+            errors.append(f"{loc}: {metric} requires evidence path {path}")
+            continue
+        if not isinstance(comparison, str) or comparison not in sentences:
+            errors.append(f"{loc}: unsupported comparison {comparison!r} for {metric}")
+            continue
+        actual = lookup.get(path)
+        if not numeric(actual):
+            errors.append(f"{loc}: missing or non-numeric evidence at {path}")
+            continue
+        evidence_text = f"{label} was {actual:,.2f} USDT".replace("-", "−")
+        if not OPS[comparison.split()[0]](actual, 0):
+            errors.append(f"{loc}: {path} — {evidence_text}, so the proposed comparison {comparison} failed.")
+            continue
+        verified.append({"sentence": sentences[comparison], "path": path, "value": actual,
+                         "comparison": comparison, "evidence": evidence_text})
     for i, weakness in enumerate(array(root, "weaknesses", "response")):
         loc = f"weaknesses[{i}]"
         item = fields(weakness, loc, ("claim", "severity", "evidence"))
@@ -241,7 +284,7 @@ def validate(response, packet, trades, initial_errors=()):
         if lo is None or lo <= 0 <= hi:
             errors.append("PROMISING unsupported: net expectancy CI unavailable or includes 0")
     return {"response": response, "status": "rejected" if errors else "validated",
-            "rejections": errors, "warnings": warnings, "previews": previews}
+            "rejections": errors, "warnings": warnings, "previews": previews, "verified_facts": verified}
 
 
 def html_value(value):
@@ -260,10 +303,18 @@ def render(html, result, review):
     color = "#166534" if status == "validated" else "#991b1b"
     content = [f'<section id="ai-critic"><h2>AI critic</h2><strong style="background:{color};'
                f'color:white;padding:.2em .6em;border-radius:.4em">{status}</strong>']
+    if status == "validated":
+        content.append("<h3>Verified headline facts</h3>")
+        for fact in result["verified_facts"]:
+            content.append(f'<p><strong>{escape(fact["sentence"])}</strong> '
+                           f'{escape(fact["evidence"])} '
+                           f'(<code>{escape(fact["path"])}</code>, '
+                           f'<code>{escape(fact["comparison"])}</code>).</p>')
+    content.append("<h3>Qualitative interpretations</h3>")
     response = result["response"]
     if isinstance(response, dict):
         for key in ("verdict", "weaknesses", "proposals"):
-            content.append(f"<h3>{key.capitalize()}</h3>")
+            content.append(f"<h4>{key.capitalize()}</h4>")
             value = response.get(key)
             if key == "proposals" and isinstance(value, list):
                 for i, item in enumerate(value):
@@ -353,6 +404,10 @@ def main():
     output = args.report.stem + "-critic.html"
     if args.command == "render":
         result = read_json(args.input.read_text(encoding="utf-8-sig"))
+        reply = result["response"]
+        packet = build_packet(run)
+        result = (check_reply(reply, packet, run["trades"]) if isinstance(reply, str)
+                  else validate(reply, packet, run["trades"]))
         write_text(output, render(html, result, run["review"]), exclusive=True)
         return 0
     packet = build_packet(run)

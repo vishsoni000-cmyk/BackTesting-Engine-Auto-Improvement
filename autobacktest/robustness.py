@@ -14,10 +14,12 @@ if __package__:
     from .engine import run_backtest
     from .metrics import compute_metrics
     from .spec import AssumptionsLedger
+    from .stats.bootstrap import trade_r_intervals
 else:
     from engine import run_backtest
     from metrics import compute_metrics
     from spec import AssumptionsLedger
+    from stats.bootstrap import trade_r_intervals
 
 
 def monte_carlo(trades, *, seed=None):
@@ -66,9 +68,13 @@ def cost_stress(spec, df, cost_config, *, initial_capital, baseline_metrics=None
     """Return stressed minus baseline metric values after doubling configured slippage."""
     if baseline_metrics is None:
         baseline_metrics = compute_metrics(*run_backtest(spec, df, cost_config, initial_capital=initial_capital))
-    stressed_config = dict(cost_config, slippage_value=2 * cost_config["slippage_value"])
-    stressed = compute_metrics(*run_backtest(spec, df, stressed_config, initial_capital=initial_capital))
-    return _metrics_delta(baseline_metrics, stressed)
+    trades, equity = run_backtest(spec, df, stress_config(cost_config), initial_capital=initial_capital)
+    stressed = compute_metrics(trades, equity)
+    return {**_metrics_delta(baseline_metrics, stressed), "mean_r": trade_r_intervals(trades)}
+
+
+def stress_config(cost_config):
+    return dict(cost_config, slippage_value=2 * cost_config["slippage_value"])
 
 
 def _numeric_params(value, path):

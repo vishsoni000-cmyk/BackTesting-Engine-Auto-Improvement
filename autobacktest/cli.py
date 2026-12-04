@@ -24,6 +24,7 @@ from .report_html import _load_trades, write_dashboard
 from .robustness import run_robustness
 from .spec import StrategySpec, UnsupportedError
 from .splits import get_split
+from .stats.bootstrap import trade_r_intervals
 
 
 _RUNS = Path("runs")
@@ -125,7 +126,7 @@ def _run(args):
     run_dir.mkdir()
     try:
         bars.attrs["run_id"] = run_dir.name
-        all_trades, metrics, robustness = [], {}, {}
+        all_trades, metrics, robustness, intervals = [], {}, {}, {}
         if spec.market == "perp":
             metrics["funding_modelled"] = args.funding is not None
         robustness_path = run_dir / "robustness.json"
@@ -133,6 +134,7 @@ def _run(args):
             partition = get_split(bars, split)
             trades, equity = run_backtest(spec, partition, config, initial_capital=args.capital)
             metrics[split] = compute_metrics(trades, equity)
+            intervals[split] = trade_r_intervals(trades)
             defaults.update(equity.attrs["assumptions_ledger"].entries)
             all_trades.append(trades.assign(split=split))
             checks = run_robustness(
@@ -161,6 +163,7 @@ def _run(args):
 
         pd.concat(all_trades, ignore_index=True).to_csv(run_dir / "trades.csv", index=False)
         _write_json(run_dir / "metrics.json", metrics)
+        _write_json(run_dir / "mean_r.json", intervals)
         _write_json(robustness_path, robustness)
         _write_json(run_dir / "assumptions.json", assumptions)
         _write_json(run_dir / "data_quality.json", quality_json)
@@ -177,7 +180,9 @@ def _run(args):
 
 def _critic_pack(run_dir):
     parts = []
-    for artifact in ("metrics", "robustness"):
+    for artifact in ("metrics", "robustness", "mean_r"):
+        if artifact == "mean_r" and not (run_dir / "mean_r.json").exists():
+            continue
         data = _read_json(run_dir / f"{artifact}.json")
         visible = {split: data[split] for split in _CRITIC_SPLITS}
         parts.append(f"## {artifact.title()}\n\n```json\n{json.dumps(visible, indent=2)}\n```")
@@ -553,7 +558,8 @@ def _robustness_rows(checks):
         for percentile, value in results.items():
             yield "monte_carlo", f"{metric} percentile {percentile[1:]}", value
     for metric, value in checks["cost_stress"].items():
-        yield "cost_stress", metric, value
+        if metric != "mean_r":
+            yield "cost_stress", metric, value
     for param, result in checks["sensitivity"].items():
         label = _label(param)
         yield "sensitivity", f"{label} flag", result["flag"]

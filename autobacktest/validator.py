@@ -23,12 +23,14 @@ if __package__:
     from .metrics import _BOOTSTRAP_SEED, _equity_metrics, _finite, _profit_factor
     from .spec import AssumptionsLedger, StrategySpec, _field_paths
     from .splits import _access_lock
+    from .stats.bootstrap import net_r_intervals
 else:
     from costs import _nonnegative
     from engine import run_backtest
     from metrics import _BOOTSTRAP_SEED, _equity_metrics, _finite, _profit_factor
     from spec import AssumptionsLedger, StrategySpec, _field_paths
     from splits import _access_lock
+    from stats.bootstrap import net_r_intervals
 
 
 _CONFIG_PATH = Path(__file__).with_name("config") / "validator.yaml"
@@ -180,11 +182,16 @@ def _paired_diff(baseline, candidate):
 
 
 def _table(pair, start, end):
+    intervals = {}
+    for name, (_, returns, _) in zip(("baseline", "candidate"), pair):
+        values = returns.sort_index(kind="stable").to_numpy()
+        intervals[name] = net_r_intervals(values[np.isfinite(values)])
     return {
         "start_bar": start,
         "end_bar_exclusive": end,
         "baseline": pair[0][0],
         "candidate": pair[1][0],
+        "mean_r": intervals,
     }
 
 

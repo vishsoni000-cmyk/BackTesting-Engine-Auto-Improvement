@@ -647,6 +647,13 @@ def _zero_costs(config, ledger):
                    for row in ledger))
 
 
+def mean_r_card(label, intervals):
+    headline = intervals["block"]
+    return (f'<article class="card"><h3>{escape(label)} · Mean R with 95% CI</h3>'
+            f'<p>{_fmt(headline["mean"])} [{_fmt(headline["ci_low"])}, {_fmt(headline["ci_high"])}]</p>'
+            f'<p>{escape(intervals["verdict"])} · {headline["n"]} closed trades with net R</p></article>')
+
+
 def write_dashboard(run_dir):
     metrics = _read(run_dir / "metrics.json")
     config = _read(run_dir / "run_config.json", {})
@@ -676,7 +683,12 @@ def write_dashboard(run_dir):
         top.append(f'<h1 class="headline">{_text(improvement.get("summary_text", improvement.get("headline")))}</h1>')
 
     overview = "<h1>Train and validation overview</h1>"
+    intervals = _read(run_dir / "mean_r.json", {})
+    if "validation" in intervals:
+        overview += mean_r_card("Validation baseline", intervals["validation"])
     if test_open:
+        if "test" in intervals:
+            overview += mean_r_card("Test baseline", intervals["test"])
         test_metrics = metrics.get("test", {})
         overview += "<h2>Test split metrics</h2>" + _table(("Metric", "Value"), (
             (name, _fmt(_metric(test_metrics, name), _metric_unit(name)))

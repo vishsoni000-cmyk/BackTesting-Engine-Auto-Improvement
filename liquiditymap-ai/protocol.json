@@ -1,0 +1,23 @@
+{
+  "symbols": ["BTCUSDT", "ETHUSDT"],
+  "execution_minutes": [5, 15],
+  "context_minutes": [60, 240],
+  "sweep_horizon_minutes": 120,
+  "reversal_horizon_minutes": 120,
+  "embargo_minutes": 240,
+  "candidate_radius_atr": 2.0,
+  "penetration_atr": 0.1,
+  "reversal_target_atr": 1.5,
+  "continuation_stop_atr": 1.0,
+  "confluence_radius_atr": 0.3,
+  "warmup_days": 3,
+  "hypotheses": {
+    "H1": "Greater held-out sweep frequency at clusters than at controls matched by symbol, side, volatility and ATR-distance bin drawn at other times.",
+    "H2": "Among sweeps, reversal frequency is higher at absolute funding z >= 2 and positive 1h OI change z >= 1 than at absolute funding z <= 0.5.",
+    "H3": "On the same held-out candidates, the fused model has lower joint sweep-and-reversal Brier loss than every single layer. Report results separately for confluence >= 2."
+  },
+  "metrics": ["side-specific hourly Spearman", "top-decile wipe recall", "Brier", "AUC", "reliability", "ablation delta Brier", "expectancy R", "profit factor", "Sharpe", "max drawdown", "confluence hit rate", "trade count", "deflated Sharpe"],
+  "sweep_gate": 0.65,
+  "reversal_gate": 0.60,
+  "risk_fraction": 0.005
+}

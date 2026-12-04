@@ -1,0 +1,12 @@
+{
+  "symbols": ["BTCUSDT", "ETHUSDT"],
+  "train_start": "2025-06-01",
+  "validation_start": "2025-10-01",
+  "test_start": "2025-11-01",
+  "end_exclusive": "2025-12-01",
+  "stop_atr": 1.5,
+  "target_r": 2.0,
+  "max_hold_5m_bars": 48,
+  "minimum_validation_fills": 30,
+  "strategies": ["ema_cross", "channel_breakout", "band_reentry"]
+}

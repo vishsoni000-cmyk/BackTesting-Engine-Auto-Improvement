@@ -1,0 +1,310 @@
+{
+  "protocol": {
+    "symbols": [
+      "BTCUSDT",
+      "ETHUSDT"
+    ],
+    "train_start": "2025-06-01",
+    "validation_start": "2025-10-01",
+    "test_start": "2025-11-01",
+    "end_exclusive": "2025-12-01",
+    "stop_atr": 1.5,
+    "target_r": 2.0,
+    "max_hold_5m_bars": 48,
+    "minimum_validation_fills": 30,
+    "strategies": [
+      "ema_cross",
+      "channel_breakout",
+      "band_reentry"
+    ]
+  },
+  "execution": {
+    "capital_usdt": 10000,
+    "risk_fraction": 0.005,
+    "max_leverage": 2,
+    "maker_fee_bps": 2,
+    "taker_fee_bps": 4.5,
+    "market_slippage_bps": 2,
+    "max_hold_minutes": 120,
+    "limit_lifetime_bars": 3,
+    "stop_buffer_atr": 0.1,
+    "continuation_reward_r": 2,
+    "decision_interval_minutes": 60,
+    "prior_strength": 100,
+    "blend": 0.35,
+    "test_folds": [
+      2,
+      3
+    ],
+    "methods": [
+      "distance",
+      "original",
+      "adjusted",
+      "protocol"
+    ],
+    "setups": [
+      "reclaim",
+      "acceptance"
+    ]
+  },
+  "strategies": {
+    "ema_cross": {
+      "rule": "Skip when atr_percent <= 0.125803. In training, 69 fills averaged -1.058R versus -0.313R on 561 other fills.",
+      "adopted": false,
+      "training": {
+        "trades": 630,
+        "wins": 217,
+        "win_rate": 0.34444444444444444,
+        "profit_factor": 0.5554055479874109,
+        "realized_payoff": 1.05706217197604,
+        "realized_payoff_R": 0.9907317172287989,
+        "expectancy_R": -0.3946850923626756,
+        "net_usdt": -6578.113086062291,
+        "max_dd": -6801.764455644752,
+        "target_hits": 149,
+        "time_exits": 134
+      },
+      "results": {
+        "Validation baseline": {
+          "trades": 143,
+          "wins": 56,
+          "win_rate": 0.3916083916083916,
+          "profit_factor": 0.7542730728723895,
+          "realized_payoff": 1.1718170953553195,
+          "realized_payoff_R": 1.1423564650912097,
+          "expectancy_R": -0.18452534394530135,
+          "net_usdt": -1112.6406020912355,
+          "max_dd": -1196.0658145495738,
+          "target_hits": 37,
+          "time_exits": 35
+        },
+        "Validation critic": {
+          "trades": 141,
+          "wins": 57,
+          "win_rate": 0.40425531914893614,
+          "profit_factor": 0.7903697583975305,
+          "realized_payoff": 1.1647554334279395,
+          "realized_payoff_R": 1.1596448239912593,
+          "expectancy_R": -0.14242737231946578,
+          "net_usdt": -924.0322029025606,
+          "max_dd": -1008.630986897269,
+          "target_hits": 38,
+          "time_exits": 34
+        },
+        "Test baseline": {
+          "trades": 153,
+          "wins": 55,
+          "win_rate": 0.35947712418300654,
+          "profit_factor": 0.6017977865845593,
+          "realized_payoff": 1.0722942379143057,
+          "realized_payoff_R": 1.0682870282327386,
+          "expectancy_R": -0.3096151347009337,
+          "net_usdt": -2055.2388201919725,
+          "max_dd": -2105.6144161550806,
+          "target_hits": 35,
+          "time_exits": 27
+        },
+        "Test selected": {
+          "trades": 153,
+          "wins": 55,
+          "win_rate": 0.35947712418300654,
+          "profit_factor": 0.6017977865845593,
+          "realized_payoff": 1.0722942379143057,
+          "realized_payoff_R": 1.0682870282327386,
+          "expectancy_R": -0.3096151347009337,
+          "net_usdt": -2055.2388201919725,
+          "max_dd": -2105.6144161550806,
+          "target_hits": 35,
+          "time_exits": 27
+        },
+        "Test selected double costs": {
+          "trades": 153,
+          "wins": 49,
+          "win_rate": 0.3202614379084967,
+          "profit_factor": 0.3944752997600617,
+          "realized_payoff": 0.8372536974499268,
+          "realized_payoff_R": 0.8356044769381998,
+          "expectancy_R": -0.571630434748515,
+          "net_usdt": -3464.111604777266,
+          "max_dd": -3476.3500842421167,
+          "target_hits": 35,
+          "time_exits": 27
+        }
+      },
+      "training_cost_R": 0.3965429076960684,
+      "training_gross_R": 0.0018578153333927328
+    },
+    "channel_breakout": {
+      "rule": "Skip when atr_percent <= 0.123032. In training, 78 fills averaged -1.265R versus -0.334R on 700 other fills.",
+      "adopted": false,
+      "training": {
+        "trades": 778,
+        "wins": 270,
+        "win_rate": 0.34704370179948585,
+        "profit_factor": 0.5311939126790763,
+        "realized_payoff": 0.9994315097813734,
+        "realized_payoff_R": 0.9424100433373059,
+        "expectancy_R": -0.42761009922603965,
+        "net_usdt": -7523.684732824048,
+        "max_dd": -7625.037749894929,
+        "target_hits": 191,
+        "time_exits": 143
+      },
+      "results": {
+        "Validation baseline": {
+          "trades": 181,
+          "wins": 72,
+          "win_rate": 0.39779005524861877,
+          "profit_factor": 0.7177959032546124,
+          "realized_payoff": 1.0866632424271214,
+          "realized_payoff_R": 1.0843933442164226,
+          "expectancy_R": -0.20679473620933084,
+          "net_usdt": -1697.0720117499104,
+          "max_dd": -1839.4078032793802,
+          "target_hits": 48,
+          "time_exits": 40
+        },
+        "Validation critic": {
+          "trades": 178,
+          "wins": 71,
+          "win_rate": 0.398876404494382,
+          "profit_factor": 0.7230672165385136,
+          "realized_payoff": 1.0896928474594498,
+          "realized_payoff_R": 1.0948908385551868,
+          "expectancy_R": -0.19712899547877757,
+          "net_usdt": -1639.3326256464075,
+          "max_dd": -1781.6684171758764,
+          "target_hits": 47,
+          "time_exits": 40
+        },
+        "Test baseline": {
+          "trades": 176,
+          "wins": 61,
+          "win_rate": 0.3465909090909091,
+          "profit_factor": 0.5591948372975101,
+          "realized_payoff": 1.0542197752330107,
+          "realized_payoff_R": 1.0426767591341612,
+          "expectancy_R": -0.3443338656180645,
+          "net_usdt": -2585.559717260605,
+          "max_dd": -2592.453910935991,
+          "target_hits": 36,
+          "time_exits": 38
+        },
+        "Test selected": {
+          "trades": 176,
+          "wins": 61,
+          "win_rate": 0.3465909090909091,
+          "profit_factor": 0.5591948372975101,
+          "realized_payoff": 1.0542197752330107,
+          "realized_payoff_R": 1.0426767591341612,
+          "expectancy_R": -0.3443338656180645,
+          "net_usdt": -2585.559717260605,
+          "max_dd": -2592.453910935991,
+          "target_hits": 36,
+          "time_exits": 38
+        },
+        "Test selected double costs": {
+          "trades": 176,
+          "wins": 52,
+          "win_rate": 0.29545454545454547,
+          "profit_factor": 0.38113351554593305,
+          "realized_payoff": 0.9088568447633788,
+          "realized_payoff_R": 0.8930950554888222,
+          "expectancy_R": -0.5951827893182504,
+          "net_usdt": -4032.153927013053,
+          "max_dd": -4032.1539270130525,
+          "target_hits": 36,
+          "time_exits": 38
+        }
+      },
+      "training_cost_R": 0.41233327396974084,
+      "training_gross_R": -0.015276825256298856
+    },
+    "band_reentry": {
+      "rule": "Skip when atr_percent <= 0.178957 AND directional_trend_atr <= -0.766274. In training, 101 fills averaged -1.050R versus -0.289R on 713 other fills.",
+      "adopted": false,
+      "training": {
+        "trades": 814,
+        "wins": 292,
+        "win_rate": 0.35872235872235875,
+        "profit_factor": 0.5609134926230823,
+        "realized_payoff": 1.0027289148946885,
+        "realized_payoff_R": 0.9402799845436967,
+        "expectancy_R": -0.38354219062293876,
+        "net_usdt": -7427.5574720886325,
+        "max_dd": -7447.355813324385,
+        "target_hits": 172,
+        "time_exits": 204
+      },
+      "results": {
+        "Validation baseline": {
+          "trades": 191,
+          "wins": 71,
+          "win_rate": 0.3717277486910995,
+          "profit_factor": 0.6011839507444879,
+          "realized_payoff": 1.0160855505540638,
+          "realized_payoff_R": 1.0395866723116927,
+          "expectancy_R": -0.2781576290276152,
+          "net_usdt": -2332.014232862853,
+          "max_dd": -2440.091139582545,
+          "target_hits": 41,
+          "time_exits": 50
+        },
+        "Validation critic": {
+          "trades": 184,
+          "wins": 67,
+          "win_rate": 0.3641304347826087,
+          "profit_factor": 0.5796564222966568,
+          "realized_payoff": 1.0122358419210276,
+          "realized_payoff_R": 1.0344047627872064,
+          "expectancy_R": -0.29596060503627775,
+          "net_usdt": -2375.8476307295846,
+          "max_dd": -2483.4382562330948,
+          "target_hits": 37,
+          "time_exits": 49
+        },
+        "Test baseline": {
+          "trades": 189,
+          "wins": 63,
+          "win_rate": 0.3333333333333333,
+          "profit_factor": 0.4884169843093484,
+          "realized_payoff": 0.9768339686186969,
+          "realized_payoff_R": 0.9973493893101185,
+          "expectancy_R": -0.36825149949291847,
+          "net_usdt": -2946.7686885098583,
+          "max_dd": -2998.7333317670254,
+          "target_hits": 32,
+          "time_exits": 51
+        },
+        "Test selected": {
+          "trades": 189,
+          "wins": 63,
+          "win_rate": 0.3333333333333333,
+          "profit_factor": 0.4884169843093484,
+          "realized_payoff": 0.9768339686186969,
+          "realized_payoff_R": 0.9973493893101185,
+          "expectancy_R": -0.36825149949291847,
+          "net_usdt": -2946.7686885098583,
+          "max_dd": -2998.7333317670254,
+          "target_hits": 32,
+          "time_exits": 51
+        },
+        "Test selected double costs": {
+          "trades": 189,
+          "wins": 56,
+          "win_rate": 0.2962962962962963,
+          "profit_factor": 0.30978121802651454,
+          "realized_payoff": 0.735730392812972,
+          "realized_payoff_R": 0.7577950519417979,
+          "expectancy_R": -0.6162515854940063,
+          "net_usdt": -4407.874799700845,
+          "max_dd": -4407.874799700845,
+          "target_hits": 32,
+          "time_exits": 51
+        }
+      },
+      "training_cost_R": 0.39130923759815367,
+      "training_gross_R": 0.007767046975214849
+    }
+  }
+}

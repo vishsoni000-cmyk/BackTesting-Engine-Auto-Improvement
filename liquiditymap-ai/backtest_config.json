@@ -1,0 +1,18 @@
+{
+  "capital_usdt": 10000,
+  "risk_fraction": 0.005,
+  "max_leverage": 2,
+  "maker_fee_bps": 2,
+  "taker_fee_bps": 4.5,
+  "market_slippage_bps": 2,
+  "max_hold_minutes": 120,
+  "limit_lifetime_bars": 3,
+  "stop_buffer_atr": 0.1,
+  "continuation_reward_r": 2,
+  "decision_interval_minutes": 60,
+  "prior_strength": 100,
+  "blend": 0.35,
+  "test_folds": [2,3],
+  "methods": ["distance","original","adjusted","protocol"],
+  "setups": ["reclaim","acceptance"]
+}

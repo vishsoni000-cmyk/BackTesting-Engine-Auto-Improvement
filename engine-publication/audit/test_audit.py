@@ -54,7 +54,7 @@ def test_randomized_accounting(seed):
     fee,slip=rng.uniform(0,.01,2)
     class Fixed:
         def generate_signals(self,data):
-            return pd.Series(targets,index=data.index)
+            return pd.Series(targets[:len(data)], index=data.index)
     result=BacktestEngine(diagnostic=True, fee_rate=fee,slippage_rate=slip).run(data,Fixed())
     equity,changes=reference_equity(data,targets,fee,slip)
     np.testing.assert_allclose(result.equity_curve.equity,equity)

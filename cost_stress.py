@@ -199,5 +199,9 @@ if __name__ == "__main__":
     parser.add_argument("source", type=Path)
     parser.add_argument("output", type=Path, nargs="?")
     args = parser.parse_args()
-    output = args.output or args.source.with_name(args.source.stem + "-cost-stress.html")
+    if args.output is None:
+        out = Path(__file__).resolve().parent / "runs" / "latest"
+        out.mkdir(parents=True, exist_ok=True)
+        args.output = out / (args.source.stem + "-cost-stress.html")
+    output = args.output
     write_report(args.source, output)

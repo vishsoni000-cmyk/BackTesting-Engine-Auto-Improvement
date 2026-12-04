@@ -1,0 +1,15 @@
+numpy>=1.26
+pandas>=2.1
+scipy>=1.11
+pyarrow>=14
+aiohttp>=3.9
+websockets>=12
+pytest>=8
+duckdb>=1.0
+lightgbm>=4.0
+scikit-learn>=1.4
+streamlit>=1.40
+plotly>=6.0
+jsonschema>=4.0
+joblib>=1.4
+matplotlib>=3.8

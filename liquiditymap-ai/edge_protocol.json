@@ -1,0 +1,14 @@
+{
+  "year": 2025,
+  "event_fit_days": ["2025-06-01","2025-07-01"],
+  "event_calibration_days": ["2025-08-01","2025-09-01"],
+  "event_test_days": ["2025-10-01"],
+  "trade_development": ["2025-09-02","2025-10-01"],
+  "trade_test": ["2025-10-01","2025-11-01"],
+  "price_target_r": 2.0, "stop_atr": 2.0, "max_hold_bars": 48,
+  "roundtrip_cost_max_r": 0.25, "minimum_win_rate": 0.4,
+  "minimum_profit_factor": 1.5, "minimum_development_trades": 30,
+  "selection": "highest development after-cost expectancy R among filtered variants with at least 30 fills; ties by name",
+  "variants": ["all alerts 15m","all alerts 2R","first alert 2R","cost filter 2R","momentum breakout 2R","failed squeeze reversal 2R"],
+  "locked_test_policy": "report every declared variant; only development selection is primary; do not retune after inspection"
+}

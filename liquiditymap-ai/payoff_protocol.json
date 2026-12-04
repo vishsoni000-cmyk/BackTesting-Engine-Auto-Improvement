@@ -1,0 +1,8 @@
+{
+  "training_start":"2025-09-02","validation_start":"2025-10-16","test_start":"2025-11-01","test_end":"2025-12-01",
+  "stop_atr":2.0,"net_reward_multiple":2.0,"max_hold_bars":48,"limit_lifetime_bars":3,"pullback_atr":0.35,
+  "entry":"first alert per episode; pullback limit; stop-first; require strict trade-through; no favorable entry-bar target",
+  "win_model":"regularized logistic regression with fixed C=0.2; predict positive net R on filled historical candidates",
+  "ranking":"validation compares probability thresholds 0.35, 0.40, 0.45, 0.50; maximize net expectancy R among thresholds with at least 30 trades; abstain if validation expectancy <= 0",
+  "acceptance":"test win rate >= 40%, realized average win/loss >= 2 and profit factor >= 1.5, positive net expectancy at doubled costs; report uncertainty"
+}

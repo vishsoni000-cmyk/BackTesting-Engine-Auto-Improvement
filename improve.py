@@ -17,6 +17,7 @@ sys.dont_write_bytecode = True
 from critic import keeps, load_run, parse_rule, utc
 
 ROOT = Path(__file__).resolve().parent
+OUTPUT_DIR = ROOT / "runs" / "latest"
 PASS_TEST = """PASS only if ALL hold: (1) delta_expectancy > 0; (2) CI lower bound > 0; (3) kept trades >= 40% of baseline; (4) delta_expectancy has the same sign in both halves; (5) at least one --holdout report is supplied and delta_expectancy > 0 with CI lower bound > 0 on the pooled holdout.
 FAIL if delta_expectancy <= 0 on the main window, or <= 0 on the holdout when supplied.
 Otherwise INCONCLUSIVE."""
@@ -207,8 +208,9 @@ def card(result):
 
 def execute(args):
     inputs = [args.report, args.validated, *args.holdout]
-    report = ROOT / (args.report.stem + "-improve.html")
-    frozen, log, result_path = (ROOT / name for name in ("frozen_rule.json", "trials.jsonl", "improve_result.json"))
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    report = OUTPUT_DIR / (args.report.stem + "-improve.html")
+    frozen, log, result_path = (OUTPUT_DIR / name for name in ("frozen_rule.json", "trials.jsonl", "improve_result.json"))
     for path in (report, frozen, log, result_path):
         if path.is_symlink() or (path.exists() and (path.stat().st_nlink > 1 or
                                    any(path.samefile(source) for source in inputs))):

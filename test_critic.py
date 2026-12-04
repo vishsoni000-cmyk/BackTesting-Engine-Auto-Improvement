@@ -106,10 +106,10 @@ def test_malformed_reply(sample):
 @pytest.fixture(scope="module")
 def profitability_checks():
     folder = Path(__file__).resolve().parent
-    html = (folder / "BTCUSDT-hourly-channel-close-confirmed-cost-stress.html").read_text(encoding="utf-8")
+    html = (folder / "examples" / "reports" / "BTCUSDT-hourly-channel-close-confirmed-cost-stress.html").read_text(encoding="utf-8")
     run = load_run(html)
     packet = build_packet(run)
-    response = json.loads((folder / "critic_response.json").read_text(encoding="utf-8-sig"))
+    response = json.loads((folder / "examples" / "last_run" / "critic_response.json").read_text(encoding="utf-8-sig"))
     accepted = validate(response, packet, run["trades"])
     proposed = copy.deepcopy(response)
     proposed["headline_facts"][0]["comparison"] = "> 0"

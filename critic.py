@@ -19,6 +19,7 @@ sys.dont_write_bytecode = True
 from cost_stress import classify_exit, cost_stress, execution_realism, mean, payoff
 
 ROOT = Path(__file__).resolve().parent
+OUTPUT_DIR = ROOT / "runs" / "latest"
 FIELDS = ["direction", "range_pct", "volume_ratio", "entry_hour_utc", "entry_dow"]
 FORBIDDEN = ["mfe", "mae", "hold", "R", "net", "gross", "exit", "exit_price", "fees"]
 TRIAL_NOTE = ("number of strategy variants tried on this data is not recorded; "
@@ -340,8 +341,9 @@ def render(html, result, review):
 
 
 def write_text(name, text, exclusive=False):
-    path = ROOT / name
-    if path.resolve().parent != ROOT or path.is_symlink() or (path.exists() and path.stat().st_nlink > 1):
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    path = OUTPUT_DIR / name
+    if path.resolve().parent != OUTPUT_DIR or path.is_symlink() or (path.exists() and path.stat().st_nlink > 1):
         raise ValueError(f"Unsafe output path {path}")
     with path.open("x" if exclusive else "w", encoding="utf-8", newline="") as f:
         f.write(text)
@@ -413,16 +415,13 @@ def main():
     packet = build_packet(run)
     if args.command in ("auto", "packet"):
         save_json("critic_packet.json", packet)
-    if args.command == "packet":
+    if args.command == "packet" or (args.command == "auto" and not os.getenv("ANTHROPIC_API_KEY")):
+        template = (ROOT / "critic_prompt.md").read_text(encoding="utf-8-sig")
+        write_text("critic_prompt.md", template + "\n\nEvidence packet\n\n```json\n"
+                   + json.dumps(packet, indent=2, allow_nan=False) + "\n```\n")
         return 0
     if args.command == "auto":
         key = os.getenv("ANTHROPIC_API_KEY")
-        if not key:
-            print("Paste critic_prompt.md and critic_packet.json into a chat.\n"
-                  "Save the JSON reply as critic_response.json.\n"
-                  f'py critic.py validate "{args.report}" critic_response.json\n'
-                  f'py critic.py render "{args.report}" critic_validated.json')
-            return 0
         model = os.getenv("CRITIC_MODEL", "").strip()
         if not model:
             raise ValueError("Set CRITIC_MODEL to the Anthropic model name before running auto.")

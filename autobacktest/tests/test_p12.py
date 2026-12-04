@@ -18,10 +18,11 @@ def run_dir(validation_session, capsys):
               "--allow-zero-costs"])
     run_dir = validation_session / "runs" / capsys.readouterr().out.strip()
     trade_path = run_dir / "trades.csv"
-    trades = pd.read_csv(trade_path, keep_default_na=False)
+    trades = pd.read_csv(trade_path, keep_default_na=False, na_values={"gross_pnl": [""], "net_pnl": [""]})
     pooled = trades["split"].isin(cli._CRITIC_SPLITS) & trades["status"].eq("closed")
     trades["total_costs"] = 0.0
-    trades.loc[pooled, ["exit_reason", "gross_pnl", "net_pnl", "total_costs"]] = ["time", 0, -1, 1]
+    trades.loc[pooled, "exit_reason"] = "time"
+    trades.loc[pooled, ["gross_pnl", "net_pnl", "total_costs"]] = [0, -1, 1]
     trades.loc[~pooled, "exit_reason"] = "tp"
     trades.loc[~pooled, "net_pnl"] = 10000
     trades.to_csv(trade_path, index=False)

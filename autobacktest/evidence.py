@@ -18,7 +18,7 @@ def entry_features(bars):
     stamps = pd.to_datetime(bars.index, utc=True)
     return pd.DataFrame({
         "hour_of_day": stamps.hour,
-        "day_of_week": stamps.dayofweek,
+        "day_of_week": stamps.day_of_week,
         "volatility": spread.rolling(24).mean().shift(),
         "relative_volume": (volume / average_volume).shift(),
         "regime_flag": (bars["close"] > bars["close"].ewm(span=50, adjust=False).mean()).shift(fill_value=False),

@@ -6,7 +6,7 @@ import re
 from collections.abc import Mapping, MutableMapping
 from copy import deepcopy
 from dataclasses import asdict
-from hashlib import file_digest, sha256
+from hashlib import sha256
 from math import erf, isfinite, sqrt
 from pathlib import Path
 from statistics import NormalDist
@@ -316,7 +316,10 @@ def validate(baseline_spec, candidate_diff, df, cost_cfg, run_id, *, data_path=N
     path = Path(data_path) if data_path is not None else run_dir / "bars.csv"
     try:
         with path.open("rb") as source:
-            data_hash = file_digest(source, "sha256").hexdigest()
+            digest = sha256()
+            for chunk in iter(lambda: source.read(1024 * 1024), b""):
+                digest.update(chunk)
+            data_hash = digest.hexdigest()
     except FileNotFoundError:
         if data_path is not None:
             raise

@@ -371,18 +371,95 @@ def read_json(text):
     return json.loads(text, parse_constant=invalid, parse_float=finite, object_pairs_hook=unique)
 
 
-def check_reply(text, packet, trades):
+def pipeline_rule_error(rule):
+    """Return the reason a pipeline rule falls outside the entry-filter DSL."""
+    if not isinstance(rule, dict):
+        return "expected a rule object"
+    kind = rule.get("kind")
+    mode = rule.get("mode")
+    if kind == "feature":
+        if (set(rule) == {"kind", "feature", "op", "threshold"}
+                and rule["feature"] in ("volatility", "relative_volume")
+                and isinstance(rule["op"], str) and rule["op"] in OPS
+                and numeric(rule["threshold"])):
+            return None
+    elif kind == "hour_set":
+        hours = rule.get("hours")
+        if (set(rule) == {"kind", "mode", "hours"} and mode in ("allow", "skip")
+                and isinstance(hours, list) and hours
+                and all(type(hour) is int and 0 <= hour < 24 for hour in hours)
+                and len(set(hours)) == len(hours)):
+            return None
+    elif kind == "side":
+        if (set(rule) == {"kind", "mode", "side"} and mode in ("allow", "skip")
+                and rule["side"] in ("long", "short")):
+            return None
+    elif kind == "regime_flag":
+        if set(rule) == {"kind", "value"} and type(rule["value"]) is bool:
+            return None
+    return "rule does not match an allowed feature, hour-set, side or regime filter"
+
+
+def validate_pipeline_reply(reply, packet):
+    lookup = dict(leaves(packet))
+    rejections = []
+    valid = {"weaknesses": [], "proposals": []}
+    if not isinstance(reply, dict) or set(reply) != set(valid):
+        return valid, ["response must contain exactly weaknesses and proposals"]
+    for field, accepted in valid.items():
+        items = reply[field]
+        if not isinstance(items, list):
+            rejections.append(f"{field}: expected an array")
+            continue
+        for i, item in enumerate(items):
+            path = f"{field}[{i}]"
+            required = {"summary", "evidence"}
+            if field == "proposals":
+                required.add("rule")
+            if (not isinstance(item, dict) or set(item) != required
+                    or not isinstance(item["summary"], str) or not item["summary"].strip()
+                    or not isinstance(item["evidence"], list) or not item["evidence"]):
+                rejections.append(f"{path}: requires summary text and a nonempty evidence array"
+                                  + (" plus a rule" if field == "proposals" else ""))
+                continue
+            old_count = len(rejections)
+            for j, citation in enumerate(item["evidence"]):
+                loc = f"{path}.evidence[{j}]"
+                if (not isinstance(citation, dict) or set(citation) != {"path", "value"}
+                        or not isinstance(citation["path"], str) or not numeric(citation["value"])):
+                    rejections.append(f"{loc}: expected an evidence path and finite numeric value")
+                    continue
+                key = citation["path"]
+                reference = lookup.get(key)
+                if not numeric(reference):
+                    rejections.append(f"{loc}: unresolved numeric evidence path {key!r}")
+                elif not matches(citation["value"], reference):
+                    rejections.append(f"{loc}: value disagrees with {key} = {reference}")
+            if field == "proposals":
+                reason = pipeline_rule_error(item["rule"])
+                if reason:
+                    rejections.append(f"{path}: {reason}")
+            if len(rejections) == old_count:
+                accepted.append(item)
+    return valid, rejections
+
+
+def check_reply(text, packet, trades=()):
     try:
         reply = read_json(text)
     except ValueError as exc:
         return {"response": text, "status": "rejected", "warnings": [], "previews": [],
                 "rejections": [f"Invalid JSON: {exc}"]}
+    if packet.get("schema") == "entry_filter_review_v1":
+        valid, rejections = validate_pipeline_reply(reply, packet)
+        return {"response": reply, "accepted": valid, "status": "rejected" if rejections else "validated",
+                "rejections": rejections}
     return validate(reply, packet, trades)
 
 
-def fetch_reply(key, model, packet):
+def fetch_reply(key, model, packet, *, system=None):
     payload = {"model": model, "max_tokens": 4096,
-               "system": (ROOT / "critic_prompt.md").read_text(encoding="utf-8-sig"),
+               "system": system or (ROOT / "critic_prompt.md").read_text(encoding="utf-8-sig"),
                "messages": [{"role": "user", "content": json.dumps(packet, allow_nan=False)}]}
     req = request.Request("https://api.anthropic.com/v1/messages", data=json.dumps(payload).encode(),
                           headers={"x-api-key": key, "anthropic-version": "2023-06-01",

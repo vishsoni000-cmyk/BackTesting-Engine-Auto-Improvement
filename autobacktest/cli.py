@@ -16,6 +16,7 @@ import pandas as pd
 import yaml
 
 from . import claim_check, validator
+from . import pipeline
 from .costs import _nonnegative, _read_config
 from .data import _DECLARED_UTC, _NAIVE_TIMESTAMPS, _TIMESTAMP_UNITS, _parse_timestamps, DataError, load_ohlcv
 from .engine import _NO_FUNDING, run_backtest
@@ -634,6 +635,19 @@ def main(argv=None):
     run.add_argument("--funding", type=Path)
     run.add_argument("--timestamp-unit", choices=_TIMESTAMP_UNITS)
     run.add_argument("--tz", choices=("UTC",))
+    pipeline_commands = ("pipeline", "backtest", "evidence", "critique", "replay")
+    for name in pipeline_commands:
+        stage = commands.add_parser(name)
+        stage.add_argument("--out", type=Path, default=pipeline.DEFAULT_OUT)
+        if name != "critique":
+            stage.add_argument("--card", type=Path, required=True)
+            stage.add_argument("--data", type=Path, required=True)
+            stage.add_argument("--capital", type=_capital, default=10_000)
+            stage.add_argument("--periods-per-year", type=_periods_per_year, default=8760)
+            stage.add_argument("--costs", default="crypto")
+            stage.add_argument("--timestamp-unit", choices=_TIMESTAMP_UNITS)
+        if name in ("pipeline", "critique", "replay"):
+            stage.add_argument("--auto", action="store_true")
     for name in ("critic-pack", "validate", "report", "improve"):
         command = commands.add_parser(name)
         command.add_argument("id")
@@ -647,7 +661,9 @@ def main(argv=None):
 
     args = parser.parse_args(argv)
     try:
-        if args.command == "run":
+        if args.command in pipeline_commands:
+            pipeline.execute(args)
+        elif args.command == "run":
             _run(args)
         else:
             if not re.fullmatch(r"[a-zA-Z0-9_-]+", args.id):

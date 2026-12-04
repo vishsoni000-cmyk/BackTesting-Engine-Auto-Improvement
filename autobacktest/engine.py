@@ -96,6 +96,7 @@ def run_backtest(
     cost_config: Mapping,
     *,
     initial_capital: float,
+    entry_mask: pd.Series | None = None,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     ledger = spec.validate()
     if isinstance(initial_capital, bool) or not isfinite(initial_capital) or initial_capital <= 0:
@@ -169,6 +170,10 @@ def run_backtest(
         anchored_prices = indicator_values(bars, stop["ind"]).to_numpy() * (1 - direction * stop["value"])
         signals = signals & np.isfinite(anchored_prices)
     eligible = _session_mask(index, spec.session_filter) & in_range
+    if entry_mask is not None:
+        if not entry_mask.index.equals(index) or entry_mask.dtype != bool:
+            raise ValueError("Entry mask must contain one boolean for each bar")
+        eligible &= entry_mask.to_numpy()
 
     cost_trade = {"side": side, "execution": spec.execution}
     ticks = cost_config["slippage_mode"] == "ticks"

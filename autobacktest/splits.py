@@ -29,10 +29,12 @@ def _access_lock(path):
         yield
 
 
-def _increment_test_access(run_id):
-    if not isinstance(run_id, str) or not run_id or Path(run_id).name != run_id or run_id in {".", ".."}:
-        raise ValueError("Set df.attrs['run_id'] to a run directory name before accessing test data")
-    path = Path("runs") / run_id / "test_access.json"
+def _increment_test_access(run_id, access_dir=None):
+    if access_dir is None:
+        if not isinstance(run_id, str) or not run_id or Path(run_id).name != run_id or run_id in {".", ".."}:
+            raise ValueError("Set df.attrs['run_id'] to a run directory name before accessing test data")
+        access_dir = Path("runs") / run_id
+    path = access_dir / "test_access.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     with _access_lock(path.with_name(".test_access.lock")):
         try:
@@ -49,7 +51,7 @@ def _increment_test_access(run_id):
             temporary_path.unlink(missing_ok=True)
 
 
-def get_split(df, name):
+def get_split(df, name, *, access_dir=None):
     """Split usable rows 60/20/20 with two purge gaps and log test access by run ID.
 
     Set df.attrs['purge_bars'] to override 20 and df.attrs['run_id'] for test access.
@@ -81,5 +83,5 @@ def get_split(df, name):
     }
     result = ordered.iloc[bounds[name]].copy()
     if name == "test":
-        _increment_test_access(df.attrs.get("run_id"))
+        _increment_test_access(df.attrs.get("run_id"), access_dir)
     return result

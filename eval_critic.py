@@ -82,10 +82,29 @@ def print_summary(results):
     print(f"Mean recall across scored cases = {display_rate(mean(recalls) if recalls else None)}")
 
 
+def write_score(results):
+    cases = {
+        case.name: {"runs": len(scores), "recall": mean(score.recall for score in scores) if scores else None,
+                    "agreement": agreement(scores, case.required_paths),
+                    "validated_runs": sum(score.status == "validated" for score in scores)}
+        for case, scores in results
+    }
+    recalls = [case["recall"] for case in cases.values() if case["recall"] is not None]
+    payload = {
+        "scored": bool(recalls), "source": "replies", "number_of_runs": sum(c["runs"] for c in cases.values()),
+        "overall_mean_recall": mean(recalls) if recalls else None, "cases": cases,
+    }
+    if not recalls:
+        payload["reason"] = "no replies in tests/critic_eval/replies/"
+    path = EVAL_DIR / "out" / "score.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(payload, indent=2, allow_nan=False) + "\n", encoding="utf-8")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     modes = parser.add_mutually_exclusive_group(required=True)
-    modes.add_argument("--emit-prompts", action="store_true", help="write the six review prompts")
+    modes.add_argument("--emit-prompts", action="store_true", help="write the review prompts")
     modes.add_argument("--score", action="store_true", help="score saved JSON replies")
     modes.add_argument("--auto", action="store_true", help="request one reply per case via the critic")
     args = parser.parse_args()
@@ -124,6 +143,8 @@ def main():
         results.append((case, scores))
     if results:
         print_summary(results)
+    if args.score:
+        write_score(results)
 
 
 if __name__ == "__main__":

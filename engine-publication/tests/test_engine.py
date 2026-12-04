@@ -37,6 +37,24 @@ def test_next_close_signal_reports_first_differing_bar():
         BacktestEngine(diagnostic=True).run(market_data(), NextClose())
 
 
+def test_later_prefix_can_differ_at_an_earlier_bar():
+    checked_lengths = []
+
+    class NextClose:
+        def generate_signals(self, data):
+            checked_lengths.append(len(data))
+            next_close = data.close.shift(-1)
+            signals = next_close.gt(data.close)
+            signals.iloc[0] = next_close.max() != 12.8
+            return signals
+
+    # The 25% prefix agrees, the 50% prefix differs at bar 1,
+    # and the 75% prefix differs at bar 0.
+    with pytest.raises(LookaheadError, match=r"bar 0 \(2024-01-01 00:00:00"):
+        BacktestEngine(diagnostic=True).run(market_data(), NextClose())
+    assert checked_lengths == [4, 1, 2, 3]
+
+
 def test_signals_fill_on_next_candle_with_fees_and_slippage():
     result = BacktestEngine(diagnostic=True, initial_cash=1000, fee_rate=0.01, slippage_rate=0.01).run(
         market_data(), FixedSignals([1, 1, 0, 0])

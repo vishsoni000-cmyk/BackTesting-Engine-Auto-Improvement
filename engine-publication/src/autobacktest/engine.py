@@ -24,20 +24,24 @@ def _lookahead_error(frame, bar):
 
 
 def _check_signal_prefixes(frame, strategy, signals, lengths):
+    first_difference = len(frame)
     for n in lengths:
         expected = signals.iloc[:n]
         actual = strategy.generate_signals(frame.iloc[:n])
         if not isinstance(actual, pd.Series):
-            raise TypeError("strategy must return a pandas Series")
+            first_difference = 0
+            continue
         common = min(n, len(actual))
         observed = actual.iloc[:common].reset_index(drop=True)
         matches = observed.eq(expected.iloc[:common].reset_index(drop=True)).fillna(False)
         matches &= actual.index[:common] == expected.index[:common]
         differences = np.flatnonzero(~matches)
         if len(differences):
-            raise _lookahead_error(frame, int(differences[0]))
-        if len(actual) != n:
-            raise _lookahead_error(frame, common)
+            first_difference = min(first_difference, int(differences[0]))
+        elif len(actual) != n:
+            first_difference = min(first_difference, common)
+    if first_difference < len(frame):
+        raise _lookahead_error(frame, first_difference)
 
 
 @dataclass(frozen=True)

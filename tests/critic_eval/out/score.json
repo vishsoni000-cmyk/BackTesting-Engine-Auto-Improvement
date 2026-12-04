@@ -1,0 +1,51 @@
+{
+  "scored": false,
+  "source": "replies",
+  "number_of_runs": 0,
+  "overall_mean_recall": null,
+  "cases": {
+    "lucky_small_sample": {
+      "runs": 0,
+      "recall": null,
+      "agreement": null,
+      "validated_runs": 0
+    },
+    "zero_cost": {
+      "runs": 0,
+      "recall": null,
+      "agreement": null,
+      "validated_runs": 0
+    },
+    "single_month_profit": {
+      "runs": 0,
+      "recall": null,
+      "agreement": null,
+      "validated_runs": 0
+    },
+    "cost_dominated": {
+      "runs": 0,
+      "recall": null,
+      "agreement": null,
+      "validated_runs": 0
+    },
+    "gap_heavy_stops": {
+      "runs": 0,
+      "recall": null,
+      "agreement": null,
+      "validated_runs": 0
+    },
+    "long_short_divergence": {
+      "runs": 0,
+      "recall": null,
+      "agreement": null,
+      "validated_runs": 0
+    },
+    "planted_hour_flaw": {
+      "runs": 0,
+      "recall": null,
+      "agreement": null,
+      "validated_runs": 0
+    }
+  },
+  "reason": "no replies in tests/critic_eval/replies/"
+}

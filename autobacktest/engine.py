@@ -170,10 +170,11 @@ def run_backtest(
         anchored_prices = indicator_values(bars, stop["ind"]).to_numpy() * (1 - direction * stop["value"])
         signals = signals & np.isfinite(anchored_prices)
     eligible = _session_mask(index, spec.session_filter) & in_range
+    entry_eligible = eligible
     if entry_mask is not None:
         if not entry_mask.index.equals(index) or entry_mask.dtype != bool:
             raise ValueError("Entry mask must contain one boolean for each bar")
-        eligible &= entry_mask.to_numpy()
+        entry_eligible = eligible & entry_mask.to_numpy()
 
     cost_trade = {"side": side, "execution": spec.execution}
     ticks = cost_config["slippage_mode"] == "ticks"
@@ -239,7 +240,7 @@ def run_backtest(
                 active.append(position)
         positions = active
 
-        if signal_bar is not None and eligible[bar] and len(positions) < spec.max_positions:
+        if signal_bar is not None and entry_eligible[bar] and len(positions) < spec.max_positions:
             if anchored_stop:
                 stop_price = anchored_prices[signal_bar]
                 stop_distance = direction * (opening - stop_price)

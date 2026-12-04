@@ -12,11 +12,10 @@ from tests.critic_eval.cases import CASES
 def samples():
     packets = {}
     for case in CASES:
-        run = case.build_run()
-        packet = critic.build_packet(run)
+        packet, trades = case.build_evidence()
         paths = dict(critic.leaves(packet))
         assert all(critic.numeric(paths[path]) for path in case.required_paths)
-        packets[case.name] = packet, run["trades"]
+        packets[case.name] = packet, trades
     return packets
 
 

@@ -1,0 +1,87 @@
+{
+  "source": "synthetic_null_pipeline",
+  "runs": [
+    {
+      "seed": 1,
+      "adopted": false
+    },
+    {
+      "seed": 2,
+      "adopted": false
+    },
+    {
+      "seed": 3,
+      "adopted": false
+    },
+    {
+      "seed": 4,
+      "adopted": false
+    },
+    {
+      "seed": 5,
+      "adopted": false
+    },
+    {
+      "seed": 6,
+      "adopted": false
+    },
+    {
+      "seed": 7,
+      "adopted": false
+    },
+    {
+      "seed": 8,
+      "adopted": false
+    },
+    {
+      "seed": 9,
+      "adopted": false
+    },
+    {
+      "seed": 10,
+      "adopted": false
+    },
+    {
+      "seed": 11,
+      "adopted": false
+    },
+    {
+      "seed": 12,
+      "adopted": false
+    },
+    {
+      "seed": 13,
+      "adopted": false
+    },
+    {
+      "seed": 14,
+      "adopted": false
+    },
+    {
+      "seed": 15,
+      "adopted": false
+    },
+    {
+      "seed": 16,
+      "adopted": false
+    },
+    {
+      "seed": 17,
+      "adopted": false
+    },
+    {
+      "seed": 18,
+      "adopted": false
+    },
+    {
+      "seed": 19,
+      "adopted": false
+    },
+    {
+      "seed": 20,
+      "adopted": false
+    }
+  ],
+  "number_of_runs": 20,
+  "false_adoptions": 0
+}

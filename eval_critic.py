@@ -25,14 +25,18 @@ def score_reply(text, packet, trades, required_paths):
     reply = validation["response"]
     weaknesses = reply.get("weaknesses") if isinstance(reply, dict) else None
     cited = set()
+    known = dict(critic.leaves(packet))
     if isinstance(weaknesses, list):
         for weakness in weaknesses:
             evidence = weakness.get("evidence") if isinstance(weakness, dict) else None
             if isinstance(evidence, list):
-                cited.update(
-                    item["path"] for item in evidence
-                    if isinstance(item, dict) and isinstance(item.get("path"), str)
-                )
+                for item in evidence:
+                    if not isinstance(item, dict) or not isinstance(item.get("path"), str):
+                        continue
+                    key = item["path"]
+                    value, reference = item.get("value"), known.get(key)
+                    if critic.numeric(value) and critic.numeric(reference) and critic.matches(value, reference):
+                        cited.add(key)
     required = set(required_paths)
     hits = frozenset(cited & required)
     return Score(validation["status"], hits, len(hits) / len(required), len(validation["rejections"]))
@@ -45,10 +49,17 @@ def reply_files(case_name, folder):
     return [path for path in numbered if path.exists()]
 
 
+def case_system_prompt(packet):
+    if packet.get("schema") == "entry_filter_review_v1":
+        path = critic.ROOT / "examples" / "planted_flaw" / "critic_prompt.md"
+        return path.read_text(encoding="utf-8").partition("\n## Evidence packet\n")[0].rstrip()
+    return (critic.ROOT / "critic_prompt.md").read_text(encoding="utf-8-sig").rstrip()
+
+
 def emit_prompt(case_name, packet):
     folder = EVAL_DIR / "out"
     folder.mkdir(parents=True, exist_ok=True)
-    prompt = (critic.ROOT / "critic_prompt.md").read_text(encoding="utf-8-sig")
+    prompt = case_system_prompt(packet)
     payload = json.dumps(packet, indent=2, ensure_ascii=False, allow_nan=False)
     path = folder / f"{case_name}_prompt.md"
     path.write_text(f"{prompt.rstrip()}\n\n## Journal packet\n\n```json\n{payload}\n```\n", encoding="utf-8")
@@ -122,20 +133,19 @@ def main():
             results.append((case, []))
             continue
 
-        run = case.build_run()
-        packet = critic.build_packet(run)
+        packet, trades = case.build_evidence()
         if args.emit_prompts:
             emit_prompt(case.name, packet)
             continue
 
         if args.auto:
-            replies = [("auto", critic.fetch_reply(key, model, packet))]
+            replies = [("auto", critic.fetch_reply(key, model, packet, system=case_system_prompt(packet)))]
         else:
             replies = [(path.name, path.read_text(encoding="utf-8-sig")) for path in paths]
 
         scores = []
         for label, reply in replies:
-            score = score_reply(reply, packet, run["trades"], case.required_paths)
+            score = score_reply(reply, packet, trades, case.required_paths)
             scores.append(score)
             hits = ", ".join(path for path in case.required_paths if path in score.cited)
             print(f"{case.name} | {label} | {score.status} | validator errors={score.rejection_count}"

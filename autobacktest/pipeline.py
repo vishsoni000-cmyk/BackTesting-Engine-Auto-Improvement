@@ -195,10 +195,9 @@ def adoption_gates(base, candidate):
     }
 
 
-def improve(spec, bars, costs, stages, packet, review, out):
-    """Stage D validates proposals and persists the decision before reading test."""
-    identity = packet["identity"]
-    capital = identity["initial_capital"]
+def select_proposal(spec, costs, stages, packet, review):
+    """Replay every validated proposal on validation and rank the passing rules."""
+    capital = packet["identity"]["initial_capital"]
     val, _, _, features = stages["validation"]
     baseline = packet["splits"]["validation"]
     trials = []
@@ -209,6 +208,15 @@ def improve(spec, bars, costs, stages, packet, review, out):
                        "passed": all(gates.values())})
     passed = [trial for trial in trials if trial["passed"]]
     selection = max(passed, key=lambda trial: (trial["summary"]["mean_r"], trial["summary"]["net_pnl"])) if passed else None
+    return trials, selection
+
+
+def improve(spec, bars, costs, stages, packet, review, out):
+    """Stage D validates proposals and persists the decision before reading test."""
+    identity = packet["identity"]
+    capital = identity["initial_capital"]
+    baseline = packet["splits"]["validation"]
+    trials, selection = select_proposal(spec, costs, stages, packet, review)
     rule = selection["rule"] if selection else None
     frozen = {"identity": identity, "rule": rule, "adopted": selection is not None,
               "review_sha256": sha256(json.dumps(review, sort_keys=True).encode()).hexdigest()}

@@ -25,6 +25,10 @@ class Case:
     slippage_bps: float = 1
     target_pct: float = 2
 
+    def build_evidence(self):
+        run = self.build_run()
+        return critic.build_packet(run), run["trades"]
+
     def build_run(self):
         """Return the same decoded run the critic reads from a normal HTML report."""
         times = pd.date_range("2025-01-01", "2025-07-01", inclusive="left", freq="h", tz="UTC")
@@ -59,6 +63,20 @@ BASE_MONTH = (2.25, 2.25, -1, -1) * 6
 ACCOUNT = "metrics.Account."
 EXECUTION = "meta.execution."
 STOP = "execution_realism.stop."
+
+@dataclass(frozen=True)
+class PlantedHourCase:
+    name: str = "planted_hour_flaw"
+    required_paths: tuple[str, ...] = tuple(
+        f"splits.train.breakdowns.hour_of_day.{hour}.mean_r" for hour in range(24)
+    )
+
+    def build_evidence(self):
+        path = critic.ROOT / "examples" / "planted_flaw" / "critic_packet.json"
+        packet = critic.read_json(path.read_text(encoding="utf-8"))
+        packet.pop("post_freeze", None)
+        return packet, []
+
 
 CASES = (
     Case(
@@ -100,4 +118,5 @@ CASES = (
         ("long_short.Long.net", "long_short.Short.net"),
         ((2.25, -1) * 12,) * 6,
     ),
+    PlantedHourCase(),
 )

@@ -56,6 +56,33 @@ pip install -e engine-publication --no-deps
 cd engine-publication && set "PYTHONPATH=src" && py -m pytest tests -q
 ```
 
+## Critic evaluation
+
+Run these commands from the repository root with the publication engine's dependencies and pytest installed.
+
+```powershell
+py -m pytest tests/critic_eval -q
+py eval_critic.py --emit-prompts
+py eval_critic.py --score
+```
+
+Send each generated `tests/critic_eval/out/<case>_prompt.md` to the critic and save its JSON reply as
+`tests/critic_eval/replies/<case>.json`. To compare up to three runs, use `<case>.1.json`,
+`<case>.2.json` and `<case>.3.json`. The unnumbered file serves as run one when `<case>.1.json`
+is absent.
+
+Recall counts the required packet paths cited in weakness evidence. The validator separately
+checks the reply and its evidence values. Agreement is the share of required paths cited in
+every available run and is reported when at least two replies exist. Overall mean recall
+weights scored cases equally.
+
+To request one reply per case through the critic's Anthropic integration, set
+`ANTHROPIC_API_KEY` and `CRITIC_MODEL` in the environment, then run:
+
+```powershell
+py eval_critic.py --auto
+```
+
 ## What the critic tests
 
 Signals use completed 15-minute candles, with entry at the next five-minute open. The [implementation](liquiditymap-ai/strategy_lab.py) defines three strategies.

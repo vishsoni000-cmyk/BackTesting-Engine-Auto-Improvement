@@ -1,6 +1,6 @@
 import json
 import subprocess
-from importlib.metadata import version
+from importlib.metadata import PackageNotFoundError, version
 
 import pytest
 
@@ -16,7 +16,11 @@ def test_journal_preserves_run_revision_on_export(tmp_path, monkeypatch):
     ).strip()
     run = BacktestEngine().run(sample(), Planned())
     assert run.journal["git_sha"].split()[0] == expected
-    assert run.journal["engine_version"] == version("backtesting-engine-auto-improvement")
+    try:
+        expected_version = version("backtesting-engine-auto-improvement")
+    except PackageNotFoundError:
+        expected_version = "source checkout"
+    assert run.journal["engine_version"] == expected_version
 
     monkeypatch.setattr("autobacktest.journal.journal_provenance", lambda: pytest.fail("re-stamped"))
     path = tmp_path / "report.html"

@@ -47,6 +47,15 @@ foreach ($name in 'report.html', 'study.json', 'trades.csv') {
 }
 ```
 
+### Run the engine tests on Windows
+
+From the repository root in Command Prompt, with the engine's test dependencies installed, run these commands.
+
+```cmd
+pip install -e engine-publication --no-deps
+cd engine-publication && set "PYTHONPATH=src" && py -m pytest tests -q
+```
+
 ## What the critic tests
 
 Signals use completed 15-minute candles, with entry at the next five-minute open. The [implementation](liquiditymap-ai/strategy_lab.py) defines three strategies.
